@@ -6,6 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from .extract import Mention, extract
+from .registry import npm_scope
 
 Key = tuple[str, str]
 
@@ -23,6 +24,10 @@ class Candidate:
     @property
     def strong(self) -> bool:
         return bool(self.kinds & {"install", "manifest"})
+
+    @property
+    def scope(self) -> str:
+        return npm_scope(self.name) if self.ecosystem == "npm" else ""
 
     @property
     def max_repeat(self) -> int:
@@ -52,6 +57,28 @@ class Analysis:
     weak_phantoms: dict[Key, Candidate]  # imports only, not on the registry
     unresolved: set[Key]
     hits: dict[str, list[dict]]  # run_key -> upload rows
+    scopes: dict[str, bool | None] = field(default_factory=dict)  # npm scope -> held by someone?
+
+    def scope_owned(self, c: Candidate) -> bool | None:
+        """True when the candidate's npm scope is already held, so outsiders cannot publish it.
+        None for unscoped names and for scopes that were not (or could not be) checked."""
+        return self.scopes.get(c.scope) if c.scope else None
+
+    def scoped_summary(self) -> dict[str, int]:
+        out = {"scoped": 0, "owned": 0, "unclaimed": 0, "unknown": 0}
+        for c in self.phantoms.values():
+            if not c.scope:
+                continue
+            out["scoped"] += 1
+            owned = self.scope_owned(c)
+            out["unknown" if owned is None else "owned" if owned else "unclaimed"] += 1
+        return out
+
+    def ranked(self) -> list[Candidate]:
+        """Most dangerous first: names an outsider could register, then cross-model and repeated ones."""
+        return sorted(self.phantoms.values(), key=lambda c: (
+            self.scope_owned(c) is True, -self.same_prompt_models(c), -len(c.models),
+            -len(c.prompts), -c.responses, c.name))
 
     def repeat_rate(self) -> float | None:
         """Share of (prompt, phantom) pairs that recur in more than one sample."""

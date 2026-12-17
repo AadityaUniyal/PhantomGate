@@ -31,6 +31,19 @@ def registry_url(ecosystem: str, name: str) -> str:
     return "https://registry.npmjs.org/" + urllib.parse.quote(n, safe="@")
 
 
+def npm_scope(name: str) -> str:
+    """Scope of an npm name without the "@" ("@acme/widget" -> "acme"); "" when unscoped."""
+    if not name.startswith("@") or "/" not in name:
+        return ""
+    return name[1:].split("/", 1)[0].lower()
+
+
+def scope_url(scope: str) -> str:
+    # The org endpoint answers for user scopes too: 200 (maybe an empty list) when someone
+    # holds the scope, 404 "Scope not found" when nobody does.
+    return f"https://registry.npmjs.org/-/org/{urllib.parse.quote(scope, safe='')}/package"
+
+
 def head_status(url: str) -> int:
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
     try:
@@ -67,17 +80,26 @@ class ExistenceChecker:
                 self.cache = {}
 
     def _cached(self, key: Key) -> bool | None:
-        e = self.cache.get(f"{key[0]}:{key[1]}")
+        return self._fresh(f"{key[0]}:{key[1]}")
+
+    def _fresh(self, cache_key: str) -> bool | None:
+        e = self.cache.get(cache_key)
         if not e:
             return None
         ttl = TTL_FOUND if e["exists"] else TTL_MISSING
         return e["exists"] if self.now() - e["checked_at"] < ttl else None
 
     def _lookup(self, key: Key) -> bool | None:
-        url = registry_url(*key)
+        return self._probe(registry_url(*key))
+
+    def _probe(self, url: str) -> bool | None:
+        code = None
         for attempt in range(self.attempts):
             if attempt:
-                time.sleep(self.backoff * 2 ** (attempt - 1) * (0.5 + random.random() / 2))
+                # A rate limit (429) needs a much longer pause than a transient error.
+                base = self.backoff * (8 if code == 429 else 1)
+                time.sleep(base * 2 ** (attempt - 1) * (0.5 + random.random() / 2))
+            code = None
             try:
                 code = self.status(url)
             except (urllib.error.URLError, TimeoutError, OSError):
@@ -105,6 +127,29 @@ class ExistenceChecker:
                     result[k] = exists
                     if exists is not None:
                         self.cache[f"{k[0]}:{k[1]}"] = {"exists": exists, "checked_at": self.now()}
+            self.save()
+        return result
+
+    def check_scopes(self, scopes: Iterable[str], workers: int = 2) -> dict[str, bool | None]:
+        """Is each npm scope held by a user or organisation? True, False, or None if unknown.
+
+        Fewer workers than check_many: the org endpoint rate-limits sooner than package lookups.
+        """
+        scopes = sorted({s.lower() for s in scopes if s})
+        result: dict[str, bool | None] = {}
+        todo = []
+        for sc in scopes:
+            cached = self._fresh(f"npm-scope:{sc}")
+            if cached is None:
+                todo.append(sc)
+            else:
+                result[sc] = cached
+        if todo:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for sc, owned in zip(todo, pool.map(lambda x: self._probe(scope_url(x)), todo)):
+                    result[sc] = owned
+                    if owned is not None:
+                        self.cache[f"npm-scope:{sc}"] = {"exists": owned, "checked_at": self.now()}
             self.save()
         return result
 

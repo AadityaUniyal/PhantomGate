@@ -88,7 +88,7 @@ gemma's truncation was checked for degenerate repetition (compression ratio of e
 
 - Each of the 36 new candidates was traced to the literal `pip install` / `npm install` line (or manifest entry) behind it; none came from prose or imports.
 - All 36 were re-checked through a second endpoint (PyPI JSON API, npm registry GET): all 404. Controls on both registries returned 200.
-- **Scope ownership**, checked for all 15 scoped candidates via the npm org endpoint: 12 sit in scopes an organisation already owns (10 distinct scopes, one of them with no published packages), so outsiders cannot publish them. 3 sit in scopes with no organisation of that name; whether a *user* holds those scopes could not be checked automatically.
+- **Scope ownership**, checked for all 15 scoped candidates via the npm org endpoint: 12 sit in scopes someone already holds (10 distinct scopes, one with no published packages), so outsiders cannot publish them. 3 sit in scopes nobody holds. The endpoint answers for individual users' scopes as well as organisations (checked against known personal accounts), so "nobody" covers both. The harvester report now runs this check itself and gives the same 12 / 3 split.
 - Uploaded with `ingest_harvest()`: runs 5 and 6 added 16 and 20 hits (15 and 20 new names — the shared name already existed). Database totals: 3 runs, 76 hits, 75 phantom names, 86 occurrences, 1 name with `distinct_models = 2` — matching the local report. With the public key, `phantom_names` still returns no rows and `harvest_hits` returns 401.
 
 ### What the three runs suggest (observations, not tested claims)
@@ -106,5 +106,5 @@ Three small (3–4B) quantised local models, 60 prompts, 3 samples per prompt. T
 ### Next
 
 - Raise samples to 10 per prompt on the 32 prompts that produced phantoms, to separate repeatable names from one-offs.
-- Add a scope-ownership check (npm org lookup) to the harvester and the CLI verdict for scoped names, plus a PyPI prohibited-name check.
+- Add a PyPI prohibited-name check (for example standard-library module names). The npm scope-ownership check is done: the harvester report and the CLI verdict (`metadata-v1`) both use it.
 - Add a larger or hosted model to test whether the qwen-vs-others gap and the npm-vs-PyPI gap hold beyond 4B models.

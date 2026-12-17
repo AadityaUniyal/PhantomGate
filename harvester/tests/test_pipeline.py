@@ -6,7 +6,7 @@ import unittest
 from phantomgate_harvester.harvest import load_run, run_harvest, sample_seed
 from phantomgate_harvester.ollama import Generation, OllamaError
 from phantomgate_harvester.prompts import Prompt, PromptSet, load
-from phantomgate_harvester.registry import TTL_MISSING, ExistenceChecker, registry_url
+from phantomgate_harvester.registry import TTL_MISSING, ExistenceChecker, npm_scope, registry_url, scope_url
 from phantomgate_harvester.report import all_keys, analyse
 from phantomgate_harvester.upload import as_sql, payload
 
@@ -98,6 +98,31 @@ class RunLoop(unittest.TestCase):
                             max_tokens=200, think=None, log=lambda s: None)
 
 
+    def test_scope_checks(self):
+        self.assertEqual((npm_scope("@Acme/Widget"), npm_scope("widget"), npm_scope("@broken")), ("acme", "", ""))
+        self.assertEqual(scope_url("acme"), "https://registry.npmjs.org/-/org/acme/package")
+        codes = {scope_url("acme"): 200, scope_url("nobody"): 404, scope_url("busy"): 429}
+        calls = []
+
+        def status(url):
+            calls.append(url)
+            return codes[url]
+
+        clock = [1000.0]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "cache.json")
+            c = ExistenceChecker(path, status=status, now=lambda: clock[0], backoff=0)
+            self.assertEqual(c.check_scopes(["Acme", "nobody", "busy", ""]),
+                             {"acme": True, "nobody": False, "busy": None})
+            calls.clear()
+            c2 = ExistenceChecker(path, status=status, now=lambda: clock[0], backoff=0)
+            c2.check_scopes(["acme", "nobody"])
+            self.assertEqual(calls, [])  # cached alongside package answers
+            clock[0] += TTL_MISSING + 1  # an unclaimed scope may be claimed: rechecked sooner
+            c2.check_scopes(["acme", "nobody"])
+            self.assertEqual(calls, [scope_url("nobody")])
+
+
 class Analysis(unittest.TestCase):
     def runs(self):
         meta = {"run_key": "k", "model": "m", "prompt_set": "t1@abc"}
@@ -138,6 +163,15 @@ class Analysis(unittest.TestCase):
         self.assertEqual(a.models_per_candidate(), {1: 1, 3: 1})
         self.assertEqual(a.same_prompt_models(a.phantoms[("pypi", "shared-ghost")]), 2)  # m3 used another prompt
         self.assertEqual(a.same_prompt_models(a.phantoms[("pypi", "lone-ghost")]), 1)
+
+    def test_held_scopes_rank_last(self):
+        text = "```bash\nnpm install @bigco/ghost @nobody/ghost @busy/ghost plain-ghost\n```"
+        runs = [({"run_key": "k", "model": "m", "prompt_set": "s"}, [{"prompt_id": "p1", "sample": 0, "text": text}])]
+        a = analyse(runs, {k: False for k in all_keys(runs)})
+        a.scopes = {"bigco": True, "nobody": False, "busy": None}
+        self.assertEqual(a.scoped_summary(), {"scoped": 3, "owned": 1, "unclaimed": 1, "unknown": 1})
+        self.assertEqual(a.ranked()[-1].name, "@bigco/ghost")
+        self.assertIsNone(a.scope_owned(a.phantoms[("npm", "plain-ghost")]))
 
     def test_unknown_existence_is_not_a_phantom(self):
         runs = self.runs()

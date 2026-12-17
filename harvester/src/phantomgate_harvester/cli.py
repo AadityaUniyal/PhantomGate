@@ -29,8 +29,13 @@ def _analyse(run_dirs: list[str], include_imports: bool) -> Analysis:
     out_root = os.path.dirname(os.path.abspath(run_dirs[0]))
     keys = all_keys(runs)
     print(f"checking {len(keys)} package names against PyPI and npm...", file=sys.stderr)
-    existence = _checker(out_root).check_many(keys)
-    return analyse(runs, existence, include_imports=include_imports)
+    checker = _checker(out_root)
+    a = analyse(runs, checker.check_many(keys), include_imports=include_imports)
+    scopes = {c.scope for c in a.phantoms.values() if c.scope}
+    if scopes:
+        print(f"checking who holds {len(scopes)} npm scopes...", file=sys.stderr)
+        a.scopes = checker.check_scopes(scopes)
+    return a
 
 
 def _pct(x: float) -> str:
@@ -49,6 +54,10 @@ def print_report(a: Analysis, top: int) -> None:
     print(f"names the registry could not answer for:         {len(a.unresolved)}")
     if rr is not None:
         print(f"recurrence: {_pct(rr)} of (prompt, phantom) pairs appeared in more than one sample")
+    sc = a.scoped_summary()
+    if sc["scoped"]:
+        print(f"scoped npm candidates: {sc['scoped']}; scope already held: {sc['owned']} (outsiders cannot publish), "
+              f"unclaimed: {sc['unclaimed']}, unknown: {sc['unknown']}")
     if len(a.models) > 1:
         mpc = a.models_per_candidate()
         spread = ", ".join(f"{k} model{'s' if k > 1 else ''}: {v}" for k, v in mpc.items())
@@ -56,14 +65,19 @@ def print_report(a: Analysis, top: int) -> None:
         same = sum(1 for c in a.phantoms.values() if a.same_prompt_models(c) > 1)
         print(f"produced by 2+ models for the same prompt: {same}")
     print()
-    ranked = sorted(a.phantoms.values(),
-                    key=lambda c: (-a.same_prompt_models(c), -len(c.models), -len(c.prompts), -c.responses, c.name))
+    ranked = a.ranked()
     if ranked:
-        print(f"Top phantom candidates (private: do not publish unregistered names)")
-        print("  ecosystem  name                                  responses  prompts  models  max repeat  evidence")
+        print("Top phantom candidates (private: do not publish unregistered names)")
+        print("  ecosystem  name                                  responses  prompts  models  max repeat  scope      evidence")
         for c in ranked[:top]:
             print(f"  {c.ecosystem:<9}  {c.name:<36}  {c.responses:>9}  {len(c.prompts):>7}  {len(c.models):>6}  "
-                  f"{c.max_repeat:>10}  {','.join(sorted(c.kinds))}")
+                  f"{c.max_repeat:>10}  {_scope_label(a.scope_owned(c), c.scope):<9}  {','.join(sorted(c.kinds))}")
+
+
+def _scope_label(owned: bool | None, scope: str) -> str:
+    if not scope:
+        return "-"
+    return {True: "held", False: "unclaimed", None: "unknown"}[owned]
 
 
 def cmd_run(args) -> int:
@@ -91,9 +105,11 @@ def cmd_report(args) -> int:
             "phantoms": [
                 {"ecosystem": c.ecosystem, "name": c.name, "responses": c.responses, "prompts": sorted(c.prompts),
                  "models": sorted(c.models), "same_prompt_models": a.same_prompt_models(c),
-                 "max_repeat": c.max_repeat, "evidence": sorted(c.kinds)}
+                 "max_repeat": c.max_repeat, "evidence": sorted(c.kinds),
+                 "scope_owned": a.scope_owned(c)}
                 for c in a.phantoms.values()
             ],
+            "scoped": a.scoped_summary(),
             "import_only": len(a.weak_phantoms),
             "unresolved": len(a.unresolved),
         }, sys.stdout, indent=2)
