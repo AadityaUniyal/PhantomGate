@@ -1,0 +1,85 @@
+package verdict
+
+import (
+	"testing"
+	"time"
+
+	"github.com/AadityaUniyal/PhantomGate/cli/internal/registry"
+)
+
+var now = time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC)
+
+func b(v bool) *bool          { return &v }
+func i(v int) *int            { return &v }
+func n(v int64) *int64        { return &v }
+func daysAgo(d int) time.Time { return now.Add(-time.Duration(d) * 24 * time.Hour) }
+
+func TestFromMetadata(t *testing.T) {
+	tests := []struct {
+		name       string
+		md         registry.Metadata
+		wantLevel  Level
+		wantSignal []string
+	}{
+		{
+			name:       "missing package is a phantom",
+			md:         registry.Metadata{Ecosystem: "pypi", Exists: false},
+			wantLevel:  LevelPhantom,
+			wantSignal: []string{"not_found"},
+		},
+		{
+			name: "established package is safe",
+			md: registry.Metadata{Ecosystem: "npm", Exists: true, CreatedAt: daysAgo(3000), ReleaseCount: 120,
+				RepositoryURL: "https://github.com/x/y", Description: "d", InstallScripts: b(false),
+				MaintainerCount: i(3), WeeklyDownloads: n(5_000_000)},
+			wantLevel:  LevelSafe,
+			wantSignal: []string{"established"},
+		},
+		{
+			name: "slopsquat profile is caution, never block from metadata alone",
+			md: registry.Metadata{Ecosystem: "npm", Exists: true, CreatedAt: daysAgo(2), ReleaseCount: 1,
+				InstallScripts: b(true), MaintainerCount: i(1), WeeklyDownloads: n(3)},
+			wantLevel:  LevelCaution,
+			wantSignal: []string{"young_package", "few_releases", "install_hook", "sparse_metadata", "single_new_maintainer", "low_downloads"},
+		},
+		{
+			name: "young but otherwise healthy package stays safe",
+			md: registry.Metadata{Ecosystem: "pypi", Exists: true, CreatedAt: daysAgo(60), ReleaseCount: 6,
+				RepositoryURL: "https://github.com/x/y", Description: "d", InstallScripts: b(false)},
+			wantLevel:  LevelSafe,
+			wantSignal: []string{"young_package"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := FromMetadata(&tt.md, now)
+			if got.Level != tt.wantLevel {
+				t.Errorf("Level = %s (score %.0f), want %s; reasons %+v", got.Level, got.Score, tt.wantLevel, got.Reasons)
+			}
+			if got.Level != LevelPhantom && got.Score >= blockAt {
+				t.Errorf("metadata-only score %.0f reached block threshold", got.Score)
+			}
+			signals := map[string]bool{}
+			for _, r := range got.Reasons {
+				signals[r.Signal] = true
+			}
+			for _, s := range tt.wantSignal {
+				if !signals[s] {
+					t.Errorf("missing signal %q in %+v", s, got.Reasons)
+				}
+			}
+			if got.EngineVersion != EngineVersion {
+				t.Errorf("EngineVersion = %q", got.EngineVersion)
+			}
+		})
+	}
+}
+
+func TestSeverityOrder(t *testing.T) {
+	order := []Level{LevelSafe, LevelUnknown, LevelCaution, LevelBlock, LevelPhantom}
+	for k := 1; k < len(order); k++ {
+		if order[k-1].Severity() >= order[k].Severity() {
+			t.Errorf("%s should be less severe than %s", order[k-1], order[k])
+		}
+	}
+}
