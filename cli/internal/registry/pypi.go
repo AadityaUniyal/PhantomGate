@@ -50,8 +50,17 @@ func (p *PyPI) Lookup(ctx context.Context, spec pkgname.Spec) (*Metadata, error)
 		return nil, err
 	}
 	md := &Metadata{Ecosystem: pkgname.PyPI, Name: spec.Name}
-	if body == nil {
-		return md, nil // 404: does not exist
+	if body == nil { // 404: does not exist
+		switch v := SeparatorFree(pkgname.PyPI, spec.Name); {
+		case IsPyPIStdlib(spec.Name):
+			md.Refused = RefusedStdlib
+		case v != "":
+			// Best-effort: an unanswered probe leaves the name unrefused.
+			if ok, err := p.get.exists(ctx, fmt.Sprintf("%s/pypi/%s/json", p.BaseURL, url.PathEscape(v))); err == nil && ok {
+				md.Refused, md.SimilarTo = RefusedSimilar, v
+			}
+		}
+		return md, nil
 	}
 
 	var r pypiResponse

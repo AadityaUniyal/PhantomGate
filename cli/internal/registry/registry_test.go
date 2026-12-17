@@ -217,3 +217,81 @@ func TestEscapeNPMName(t *testing.T) {
 		}
 	}
 }
+
+func TestIsPyPIStdlib(t *testing.T) {
+	for name, want := range map[string]bool{
+		"json": true, "os.path": true, "OS_Path": true, "urllib2": true, "ConfigParser": true,
+		"requests": false, "zz-ghost-lib": false,
+	} {
+		if got := IsPyPIStdlib(name); got != want {
+			t.Errorf("IsPyPIStdlib(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
+func TestSeparatorFree(t *testing.T) {
+	for _, tc := range []struct {
+		eco        pkgname.Ecosystem
+		name, want string
+	}{
+		{pkgname.NPM, "ch-alk", "chalk"},
+		{pkgname.PyPI, "Foo_Bar.x", "foobarx"},
+		{pkgname.NPM, "chalk", ""},
+		{pkgname.PyPI, "FooBar", ""},
+		{pkgname.NPM, "@acme/wid-get", ""}, // scope ownership decides, not spelling
+	} {
+		if got := SeparatorFree(tc.eco, tc.name); got != tc.want {
+			t.Errorf("SeparatorFree(%s, %q) = %q, want %q", tc.eco, tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestRefusedNames(t *testing.T) {
+	var heads atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			heads.Add(1)
+		}
+		switch r.URL.EscapedPath() {
+		case "/pypi/zzsplitname/json", "/chalk":
+			if r.Method != http.MethodHead {
+				t.Errorf("probe of %s used %s, want HEAD", r.URL.Path, r.Method)
+			}
+			w.Write([]byte(`{}`))
+		case "/pypi/zzflaky/json":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	p := &PyPI{BaseURL: srv.URL, get: fastGetter(srv.Client())}
+	n := &NPM{RegistryURL: srv.URL, DownloadsURL: srv.URL, get: fastGetter(srv.Client())}
+
+	for _, tc := range []struct {
+		client             Client
+		spec               pkgname.Spec
+		refused, similarTo string
+	}{
+		{p, pkgname.Spec{Ecosystem: pkgname.PyPI, Name: "json"}, RefusedStdlib, ""},
+		{p, pkgname.Spec{Ecosystem: pkgname.PyPI, Name: "zz_split.name"}, RefusedSimilar, "zzsplitname"},
+		{p, pkgname.Spec{Ecosystem: pkgname.PyPI, Name: "zz-ghost"}, "", ""},
+		{p, pkgname.Spec{Ecosystem: pkgname.PyPI, Name: "zz-flaky"}, "", ""}, // unanswered probe: not refused
+		{n, pkgname.Spec{Ecosystem: pkgname.NPM, Name: "ch-alk"}, RefusedSimilar, "chalk"},
+		{n, pkgname.Spec{Ecosystem: pkgname.NPM, Name: "zz-ghost"}, "", ""},
+	} {
+		md, err := tc.client.Lookup(context.Background(), tc.spec)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.spec, err)
+		}
+		if md.Exists || md.Refused != tc.refused || md.SimilarTo != tc.similarTo {
+			t.Errorf("%s: exists=%v refused=%q similar_to=%q, want false %q %q",
+				tc.spec, md.Exists, md.Refused, md.SimilarTo, tc.refused, tc.similarTo)
+		}
+	}
+	// One probe each for zz_split.name, zz-ghost, ch-alk, zz-ghost (npm), plus retries of zz-flaky;
+	// json is decided offline and must not be probed.
+	if heads.Load() < 5 {
+		t.Errorf("HEAD probes = %d, want at least 5", heads.Load())
+	}
+}

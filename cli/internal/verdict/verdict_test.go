@@ -1,6 +1,7 @@
 package verdict
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -110,5 +111,21 @@ func TestScopeOwnershipScore(t *testing.T) {
 	plain := FromMetadata(&registry.Metadata{Ecosystem: "npm", Name: "x", ScopeOwned: b(true)}, now)
 	if plain.Score != 100 {
 		t.Errorf("unscoped score = %.0f, want 100", plain.Score)
+	}
+}
+
+func TestRefusedNameScore(t *testing.T) {
+	stdlib := FromMetadata(&registry.Metadata{Ecosystem: "pypi", Name: "json", Refused: registry.RefusedStdlib}, now)
+	similar := FromMetadata(&registry.Metadata{Ecosystem: "npm", Name: "ch-alk", Refused: registry.RefusedSimilar, SimilarTo: "chalk"}, now)
+	for name, r := range map[string]Result{"stdlib": stdlib, "similar": similar} {
+		if r.Level != LevelPhantom || r.Score != 40 || len(r.Reasons) != 2 {
+			t.Errorf("%s: level=%s score=%.0f reasons=%d, want phantom/40/2", name, r.Level, r.Score, len(r.Reasons))
+		}
+	}
+	if stdlib.Reasons[1].Signal != "stdlib_name" || similar.Reasons[1].Signal != "too_similar" {
+		t.Errorf("signals = %q, %q", stdlib.Reasons[1].Signal, similar.Reasons[1].Signal)
+	}
+	if !strings.Contains(similar.Reasons[1].Message, `"chalk"`) {
+		t.Errorf("similar reason should name the existing package: %s", similar.Reasons[1].Message)
 	}
 }

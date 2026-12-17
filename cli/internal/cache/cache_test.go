@@ -114,3 +114,18 @@ func TestBatchDefersWritesUntilFlush(t *testing.T) {
 		t.Errorf("after Flush: %d entries on disk, err %v; want 3", total, err)
 	}
 }
+
+func TestOlderLocalEngineIsStale(t *testing.T) {
+	clock := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	s := newStore(t, &clock)
+	for k, engine := range map[string]string{"old": "metadata-v1", "cur": verdict.EngineVersion, "svc": "static-v1"} {
+		if err := s.Put(k, "npm:"+k, verdict.Result{Level: verdict.LevelSafe, EngineVersion: engine}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for k, want := range map[string]bool{"old": false, "cur": true, "svc": true} {
+		if _, ok, _ := s.Get(k); ok != want {
+			t.Errorf("Get(%s) hit = %v, want %v", k, ok, want)
+		}
+	}
+}

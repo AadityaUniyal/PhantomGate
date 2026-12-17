@@ -58,6 +58,12 @@ func (n *NPM) Lookup(ctx context.Context, spec pkgname.Spec) (*Metadata, error) 
 	md := &Metadata{Ecosystem: pkgname.NPM, Name: spec.Name}
 	if body == nil {
 		md.ScopeOwned = n.scopeOwned(ctx, name)
+		if v := SeparatorFree(pkgname.NPM, name); v != "" {
+			// Best-effort: an unanswered probe leaves the name unrefused.
+			if ok, err := n.get.exists(ctx, n.RegistryURL+"/"+escapeNPMName(v)); err == nil && ok {
+				md.Refused, md.SimilarTo = RefusedSimilar, v
+			}
+		}
 		return md, nil
 	}
 

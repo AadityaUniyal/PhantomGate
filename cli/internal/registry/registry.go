@@ -38,6 +38,12 @@ type Metadata struct {
 	// user or organisation already holds the scope (only they can publish under it), false
 	// when nobody does, nil when the registry could not tell.
 	ScopeOwned *bool `json:"scope_owned,omitempty"`
+	// Refused is set only for a name that does not exist and that the registry would not
+	// let an outsider register: RefusedStdlib or RefusedSimilar. "" means no checked rule
+	// applies (registries also keep private lists, so it is not a guarantee).
+	Refused string `json:"refused,omitempty"`
+	// SimilarTo is the existing package a RefusedSimilar name collides with.
+	SimilarTo string `json:"similar_to,omitempty"`
 }
 
 // Client looks up metadata for one package. A package that does not exist is

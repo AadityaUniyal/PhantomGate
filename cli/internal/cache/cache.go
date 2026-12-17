@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -107,10 +108,16 @@ func (s *Store) Get(key string) (Entry, bool, error) {
 		return Entry{}, false, err
 	}
 	e, ok := s.entries[key]
-	if !ok || !s.now().Before(e.ExpiresAt) {
+	if !ok || !s.now().Before(e.ExpiresAt) || staleEngine(e.Result.EngineVersion) {
 		return Entry{}, false, nil
 	}
 	return e, true, nil
+}
+
+// staleEngine reports a verdict from an older version of the local metadata engine, whose
+// rules may since have changed. Service verdicts (other engines) are kept until they expire.
+func staleEngine(v string) bool {
+	return strings.HasPrefix(v, "metadata-") && v != verdict.EngineVersion
 }
 
 // Put stores a verdict with its level's TTL. Unknown verdicts are not stored.
