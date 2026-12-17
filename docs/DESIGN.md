@@ -181,6 +181,8 @@ Builds the Phantom Registry by asking models the questions developers actually a
 5. Score each candidate by recurrence: occurrences, distinct prompts, distinct models.
 6. Store run metadata (model, digest, temperature, prompt-set version) for reproducibility.
 
+**Status (Dec 2026):** built in `harvester/` (see its README) — 60-prompt set `v1`, seeded and resumable runs, raw responses kept so extraction can be re-run, cached HEAD existence checks, and an idempotent service-role `ingest_harvest()` upload. Two deliberate departures from the workflow above: names are **not** taken from prose (too noisy — "pip install *it*"), and Python `import` names are weak evidence only, because module and distribution names differ. First runs use one local model; the three-model target needs more models pulled.
+
 ### F4 — Watchtower · `MVP`
 
 Detects when a phantom name gets registered.
