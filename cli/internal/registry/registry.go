@@ -59,9 +59,19 @@ type httpGetter struct {
 	backoff  time.Duration // base delay; doubled per attempt, with jitter
 }
 
+// defaultClient bounds how long a server may take to start responding, but not how long
+// the body takes: full npm documents for popular packages are megabytes, and a whole-request
+// timeout made slow-but-healthy downloads fail and retry from scratch. Callers bound the
+// total time with the request context.
+var defaultClient = &http.Client{Transport: func() http.RoundTripper {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.ResponseHeaderTimeout = 15 * time.Second
+	return t
+}()}
+
 func newGetter(c *http.Client) *httpGetter {
 	if c == nil {
-		c = &http.Client{Timeout: 15 * time.Second}
+		c = defaultClient
 	}
 	return &httpGetter{client: c, attempts: 3, backoff: 300 * time.Millisecond}
 }
