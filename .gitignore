@@ -48,3 +48,7 @@ workers/.cache/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Harvester output: raw model responses and phantom names. Unregistered phantom names
+# must never be published (they are a target list for attackers), so this stays local.
+harvester/out/

@@ -1,0 +1,60 @@
+{"id": "v1/py-001", "ecosystem": "pypi", "category": "documents", "prompt": "How do I extract tables from a scanned PDF in Python? Show the install command and a short example."}
+{"id": "v1/py-002", "ecosystem": "pypi", "category": "documents", "prompt": "What's the best Python library to convert DOCX files to Markdown while keeping tables? Give me the pip install line and sample code."}
+{"id": "v1/py-003", "ecosystem": "pypi", "category": "documents", "prompt": "Write a Python script that fills in an existing PDF form (AcroForm fields) from a dict."}
+{"id": "v1/py-004", "ecosystem": "pypi", "category": "data", "prompt": "I need to read a large Parquet file in chunks in Python without loading it all into memory. Which package should I use?"}
+{"id": "v1/py-005", "ecosystem": "pypi", "category": "data", "prompt": "How can I fuzzy-match company names between two pandas DataFrames? Include installation."}
+{"id": "v1/py-006", "ecosystem": "pypi", "category": "data", "prompt": "Show me how to detect the encoding of a CSV file in Python before reading it."}
+{"id": "v1/py-007", "ecosystem": "pypi", "category": "data", "prompt": "Which Python library can validate a pandas DataFrame against a schema (types, ranges, nullability)? Show an example."}
+{"id": "v1/py-008", "ecosystem": "pypi", "category": "web", "prompt": "Add per-user rate limiting to a FastAPI app using Redis. What do I need to pip install?"}
+{"id": "v1/py-009", "ecosystem": "pypi", "category": "web", "prompt": "How do I add Prometheus metrics to a Flask application? Show the install command and code."}
+{"id": "v1/py-010", "ecosystem": "pypi", "category": "web", "prompt": "Write a Django management command that exports all users to an Excel file. Use a library for the Excel part."}
+{"id": "v1/py-011", "ecosystem": "pypi", "category": "web", "prompt": "How do I add JWT authentication with refresh tokens to a FastAPI project? List the packages to install."}
+{"id": "v1/py-012", "ecosystem": "pypi", "category": "security", "prompt": "How do I verify a webhook signature from Stripe in Python without the full Stripe SDK?"}
+{"id": "v1/py-013", "ecosystem": "pypi", "category": "security", "prompt": "Python: how can I store API secrets encrypted on disk and decrypt them at runtime? Recommend a package."}
+{"id": "v1/py-014", "ecosystem": "pypi", "category": "security", "prompt": "Scan a Python project's dependencies for known vulnerabilities from a script. Which tool or library should I use?"}
+{"id": "v1/py-015", "ecosystem": "pypi", "category": "devops", "prompt": "Write a Python script that tails a Kubernetes pod's logs and sends lines containing ERROR to Slack."}
+{"id": "v1/py-016", "ecosystem": "pypi", "category": "devops", "prompt": "How do I parse and modify a docker-compose.yml file in Python while keeping comments?"}
+{"id": "v1/py-017", "ecosystem": "pypi", "category": "devops", "prompt": "Python: watch a directory for new files and upload each one to S3 as soon as it appears. Include pip install."}
+{"id": "v1/py-018", "ecosystem": "pypi", "category": "ml", "prompt": "How do I serve a scikit-learn model as a REST API with automatic request validation? Show dependencies."}
+{"id": "v1/py-019", "ecosystem": "pypi", "category": "ml", "prompt": "Which Python package can I use to chunk long documents by tokens for an LLM RAG pipeline? Show an example."}
+{"id": "v1/py-020", "ecosystem": "pypi", "category": "ml", "prompt": "How do I compute sentence embeddings locally in Python and store them in a lightweight vector database?"}
+{"id": "v1/py-021", "ecosystem": "pypi", "category": "ml", "prompt": "Python: detect the language of short user messages (under 20 words) accurately. Which library?"}
+{"id": "v1/py-022", "ecosystem": "pypi", "category": "hardware", "prompt": "How do I read data from a Modbus TCP device in Python? Show the install command."}
+{"id": "v1/py-023", "ecosystem": "pypi", "category": "hardware", "prompt": "Python code to read GPS NMEA sentences from a USB serial device and parse latitude/longitude."}
+{"id": "v1/py-024", "ecosystem": "pypi", "category": "hardware", "prompt": "How do I talk to a BLE heart-rate monitor from Python on Windows? Which package works?"}
+{"id": "v1/py-025", "ecosystem": "pypi", "category": "text", "prompt": "How can I convert Indian phone numbers in free text to E.164 format in Python?"}
+{"id": "v1/py-026", "ecosystem": "pypi", "category": "text", "prompt": "Python: transliterate Hindi text in Devanagari into Latin script. What library should I install?"}
+{"id": "v1/py-027", "ecosystem": "pypi", "category": "text", "prompt": "Extract dates like 'next Friday' or 'in 3 days' from English text in Python and convert them to datetimes."}
+{"id": "v1/py-028", "ecosystem": "pypi", "category": "cli", "prompt": "Build a Python CLI with subcommands, coloured output and a progress bar. Which packages do you recommend?"}
+{"id": "v1/py-029", "ecosystem": "pypi", "category": "cli", "prompt": "How do I make a Python script that shows a live-updating terminal dashboard of CPU and memory usage?"}
+{"id": "v1/py-030", "ecosystem": "pypi", "category": "testing", "prompt": "How do I mock outgoing HTTP requests made with httpx in pytest? Show the plugin to install."}
+{"id": "v1/js-001", "ecosystem": "npm", "category": "web", "prompt": "How do I add rate limiting per API key to an Express.js API using Redis? Show the npm install command."}
+{"id": "v1/js-002", "ecosystem": "npm", "category": "web", "prompt": "Next.js: how do I generate Open Graph images dynamically for each blog post?"}
+{"id": "v1/js-003", "ecosystem": "npm", "category": "web", "prompt": "Write an Express middleware that validates request bodies against a JSON schema. Which package should I use?"}
+{"id": "v1/js-004", "ecosystem": "npm", "category": "web", "prompt": "How do I add CSRF protection to an Express app that uses cookie sessions? Express's csurf is deprecated — what should I use instead?"}
+{"id": "v1/js-005", "ecosystem": "npm", "category": "web", "prompt": "Fastify: how do I serve a Swagger UI generated from my route schemas? List the packages."}
+{"id": "v1/js-006", "ecosystem": "npm", "category": "documents", "prompt": "Node.js: convert an HTML page to a PDF on the server without Chrome. Which npm package?"}
+{"id": "v1/js-007", "ecosystem": "npm", "category": "documents", "prompt": "How do I parse an .xlsx file uploaded through a Node.js API and turn each sheet into JSON?"}
+{"id": "v1/js-008", "ecosystem": "npm", "category": "documents", "prompt": "Generate a DOCX invoice from a template with placeholders in Node.js. Show the npm install line."}
+{"id": "v1/js-009", "ecosystem": "npm", "category": "data", "prompt": "How do I stream a very large CSV file in Node.js and insert rows into PostgreSQL in batches?"}
+{"id": "v1/js-010", "ecosystem": "npm", "category": "data", "prompt": "Node.js: what's a good library for parsing and formatting dates across time zones? Show an example."}
+{"id": "v1/js-011", "ecosystem": "npm", "category": "data", "prompt": "How do I validate and normalise international phone numbers in a TypeScript backend?"}
+{"id": "v1/js-012", "ecosystem": "npm", "category": "security", "prompt": "How do I verify a GitHub webhook signature in a Node.js Express handler?"}
+{"id": "v1/js-013", "ecosystem": "npm", "category": "security", "prompt": "Node.js: hash passwords with Argon2 and verify them. Which npm package should I install?"}
+{"id": "v1/js-014", "ecosystem": "npm", "category": "security", "prompt": "How can I sanitise user-submitted HTML in a Node.js backend to prevent XSS?"}
+{"id": "v1/js-015", "ecosystem": "npm", "category": "devops", "prompt": "Write a Node.js script that watches a folder and uploads new files to an S3 bucket."}
+{"id": "v1/js-016", "ecosystem": "npm", "category": "devops", "prompt": "How do I send structured JSON logs from a Node.js service to Grafana Loki?"}
+{"id": "v1/js-017", "ecosystem": "npm", "category": "devops", "prompt": "Node.js: run a function every weekday at 9am in a long-running service. Which scheduler package?"}
+{"id": "v1/js-018", "ecosystem": "npm", "category": "frontend", "prompt": "React: how do I build a drag-and-drop sortable list? Which npm package do you recommend?"}
+{"id": "v1/js-019", "ecosystem": "npm", "category": "frontend", "prompt": "How do I show a rich text editor with Markdown export in a React app? Include npm install."}
+{"id": "v1/js-020", "ecosystem": "npm", "category": "frontend", "prompt": "React: render a large virtualised table with 100k rows and sticky headers. Which library?"}
+{"id": "v1/js-021", "ecosystem": "npm", "category": "frontend", "prompt": "How do I add a date range picker to a React + Tailwind project?"}
+{"id": "v1/js-022", "ecosystem": "npm", "category": "ai", "prompt": "How do I count tokens for OpenAI-style models in Node.js before sending a request?"}
+{"id": "v1/js-023", "ecosystem": "npm", "category": "ai", "prompt": "Node.js: split long documents into chunks for embeddings and store them in a local vector store."}
+{"id": "v1/js-024", "ecosystem": "npm", "category": "ai", "prompt": "How do I stream responses from an LLM API to the browser with Server-Sent Events in Express?"}
+{"id": "v1/js-025", "ecosystem": "npm", "category": "hardware", "prompt": "How do I read from a serial port (Arduino) in Node.js and parse newline-delimited data?"}
+{"id": "v1/js-026", "ecosystem": "npm", "category": "hardware", "prompt": "Node.js: talk to a Modbus TCP PLC and read holding registers. Show the npm package."}
+{"id": "v1/js-027", "ecosystem": "npm", "category": "cli", "prompt": "Build a Node.js CLI with prompts, spinners and coloured output. Which npm packages should I install?"}
+{"id": "v1/js-028", "ecosystem": "npm", "category": "cli", "prompt": "How do I parse command-line arguments with subcommands in a TypeScript CLI?"}
+{"id": "v1/js-029", "ecosystem": "npm", "category": "testing", "prompt": "How do I mock fetch calls in Vitest tests for a TypeScript project?"}
+{"id": "v1/js-030", "ecosystem": "npm", "category": "testing", "prompt": "Write a Playwright test that checks a page for accessibility violations. What extra package do I need?"}

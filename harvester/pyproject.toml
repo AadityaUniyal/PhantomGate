@@ -1,0 +1,20 @@
+[project]
+name = "phantomgate-harvester"
+version = "0.1.0"
+description = "Find package names that LLMs recommend but PyPI and npm don't have."
+requires-python = ">=3.11"
+dependencies = []   # standard library only: reproducible anywhere Python runs
+
+[project.scripts]
+phantomgate-harvest = "phantomgate_harvester.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
