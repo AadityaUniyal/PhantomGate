@@ -555,3 +555,195 @@ Samples are downloaded only by workers, stored outside the repository (git-ignor
 **Metrics reported:** precision, recall and FPR per level; ROC curve for the score; detection delay; CLI and proxy latency percentiles; harvester statistics (unique phantoms, recurrence rate per model).
 
 **Rules:** fixed dataset versions, engine version recorded per run, results regenerated in CI from scripts, failures and misses discussed — not hidden.
+
+---
+
+## 13. Interface design system
+
+### 13.1 Direction: *the precision instrument*
+
+PhantomGate should feel like a well-made measuring instrument: calm, exact, dense with real information, and quietly confident. Think of an oscilloscope or a flight instrument panel rather than a "hacker" aesthetic.
+
+**Principles**
+
+1. **Data is the decoration.** Real package names, real scores, real timestamps carry the visual interest. No stock photos, padlock illustrations, hooded figures or glowing globes.
+2. **Every pixel earns its place.** Hairline borders instead of heavy shadows; one accent colour; generous whitespace around dense data.
+3. **Motion explains, never performs.** Animation shows *what changed* and *where things came from*. If it doesn't clarify, it goes.
+4. **Trust through honesty.** Every verdict shows its evidence. Uncertain states look uncertain. Empty states say what's missing.
+5. **Keyboard-first, accessible by default.** WCAG 2.2 AA is a requirement, not a polish item.
+
+**What we will not do:** glassmorphism stacks, gradient blobs, neon glows, emoji in UI, auto-playing carousels, parallax for its own sake, fake metrics or placeholder testimonials.
+
+### 13.2 Colour
+
+Dark theme is the default (developers live in dark editors); light theme is fully supported. Tokens are CSS custom properties consumed by Tailwind.
+
+**Neutrals — dark**
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#08090B` | Page background |
+| `--surface-1` | `#0E1013` | Cards, panels |
+| `--surface-2` | `#14171B` | Raised elements, hover |
+| `--border` | `#1F2329` | Hairlines (1px) |
+| `--border-strong` | `#2B3038` | Inputs, dividers that must read |
+| `--text` | `#E8EAED` | Primary text |
+| `--text-muted` | `#9BA1A9` | Secondary text (meets AA on `--bg`) |
+| `--text-subtle` | `#6B717A` | Large/decorative only — **not** for body text |
+
+**Neutrals — light**
+
+| Token | Value |
+|---|---|
+| `--bg` | `#FBFBFA` |
+| `--surface-1` | `#FFFFFF` |
+| `--surface-2` | `#F3F4F5` |
+| `--border` | `#E6E7E9` |
+| `--text` | `#0E1013` |
+| `--text-muted` | `#5A6069` |
+
+**Brand and semantic**
+
+| Token | Dark | Light | Meaning |
+|---|---|---|---|
+| `--accent` / `--phantom` | `#8B85FF` | `#5B55D6` | Brand colour; also the *phantom* verdict — the product's core concept |
+| `--safe` | `#3FB68B` | `#1E8A63` | Safe |
+| `--caution` | `#E5A43B` | `#A86A00` | Caution |
+| `--block` | `#F0524F` | `#C9302C` | Block |
+| `--unknown` | `#7C838C` | `#6B717A` | Unknown / pending |
+
+Each semantic colour also has a 12% tint for backgrounds (`--safe-bg`, …). **Colour never carries meaning alone:** every verdict pairs colour with an icon and a text label. Contrast of all text/background pairs is checked in CI with an automated contrast test.
+
+### 13.3 Typography
+
+| Role | Typeface | Notes |
+|---|---|---|
+| UI and body | **Geist Sans** | Neutral, precise, excellent at small sizes |
+| Code, package names, numbers | **Geist Mono** | Tabular figures; every package name is *always* set in mono — a systematic rule that makes names instantly recognisable |
+| Editorial accents | **Instrument Serif** (italic) | Used sparingly — one word in the hero, section kickers — for a refined, human counterpoint |
+
+All three are free under the SIL Open Font License, self-hosted via `next/font` (no layout shift, no third-party requests).
+
+**Type scale** (px / line-height): `12/16` caption · `13/20` UI small · `14/22` UI · `16/26` body · `18/28` lead · `22/30` h4 · `28/36` h3 · `36/44` h2 · `48/56` h1 · `64/68` display. Headings use tracking `-0.02em`; mono uses `0`. Numbers in tables and scores use `font-variant-numeric: tabular-nums`.
+
+### 13.4 Space, grid and shape
+
+- **Spacing:** 4 px base; scale `4, 8, 12, 16, 24, 32, 48, 64, 96, 128`.
+- **Grid:** 12 columns, 1200 px max content width, 24 px gutters; dashboard uses a 240 px sidebar + fluid content.
+- **Radius:** `6` controls · `10` cards · `14` dialogs. Badges are pill-shaped.
+- **Elevation:** on dark, depth comes from surface steps and a 1px top inner highlight (`inset 0 1px 0 rgb(255 255 255 / 0.04)`), not drop shadows. Shadows are reserved for overlays (menus, dialogs, command palette).
+- **Texture:** a faint dot grid (≤ 4% opacity) behind the hero only. Nowhere else.
+- **Icons:** Lucide, 1.5 px stroke, 16/20 px sizes, always optically aligned with text.
+
+### 13.5 Motion system
+
+**Tokens**
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-instant` | 80 ms | Hover colour, press feedback |
+| `--dur-fast` | 140 ms | Tooltips, small toggles |
+| `--dur-base` | 220 ms | Panels, list items, tabs |
+| `--dur-slow` | 360 ms | Page and layout transitions |
+| `--dur-deliberate` | 600 ms | Signature moments only (verdict reveal, hero) |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances — fast start, soft landing |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Movement between two states |
+| `--ease-in` | `cubic-bezier(0.7, 0, 0.84, 0)` | Exits (shorter than entrances) |
+| Spring (layout) | stiffness 400, damping 34 | Reordering, shared-element moves |
+
+**Rules**
+
+- Animate only `transform` and `opacity` (and `clip-path` for reveals) to stay on the compositor at 60 fps.
+- Exits are ~30% faster than entrances.
+- Stagger lists at 30 ms per item, capped at 8 items.
+- No infinite loops except the live-status pulse.
+- `prefers-reduced-motion: reduce` → all movement becomes 120 ms cross-fades; counters show final values immediately.
+
+**Implementation:** the native View Transitions API for route changes and shared elements (with a plain cross-fade where unsupported), and Motion (the library formerly called Framer Motion) for component-level choreography.
+
+### 13.6 Signature interactions
+
+These five moments define the product's feel. Everything else stays quiet so they stand out.
+
+1. **The Intercept (landing hero).** A real terminal session plays: an AI assistant suggests a package → `pip install` begins → PhantomGate intercepts → a verdict card slides out of the terminal and settles beside it. Text is real CLI output rendered as live DOM (selectable, accessible), not a video. Pauses when off-screen; static final frame under reduced motion.
+2. **Verdict reveal.** On a check: a 1px scan line sweeps the card once (600 ms, `--ease-in-out`); signals resolve one by one (30 ms stagger) each with its icon; the score counts up in tabular mono; the verdict badge settles with a gentle spring. The whole sequence is under one second, and the final result is announced once to screen readers via `aria-live="polite"`.
+3. **Live feed arrival.** New alerts slide in from the top with height animation; the row's left border flashes the severity colour and fades over 1.2 s. If the user has scrolled down, a "3 new alerts" pill appears instead of shifting content under them.
+4. **Shared-element navigation.** Clicking a package in the feed morphs its mono name into the report page header (View Transitions shared element), so the user never loses their place.
+5. **Command palette (⌘K / Ctrl K).** Instant fuzzy search across packages, pages and actions; typing `pypi:` or `npm:` scopes the ecosystem; Enter runs a check in place.
+
+### 13.7 Core components
+
+| Component | Description |
+|---|---|
+| `VerdictBadge` | Icon + label + colour; sizes `sm`/`md`/`lg`; never colour-only |
+| `RiskMeter` | Segmented horizontal bar (0–100) with threshold ticks at 30 and 70 — deliberately *not* a speedometer gauge |
+| `SignalList` | Evidence items: icon, plain-language sentence, weight, expandable raw evidence in mono |
+| `PackageName` | Mono name with ecosystem chip; copy-to-clipboard; truncates from the middle |
+| `Timeline` | Harvested → registered → analysed → verdict, with relative and absolute times |
+| `TerminalBlock` | Syntax-tinted CLI output with copy button and prompt-aware selection |
+| `DataTable` | Sticky header, keyboard row navigation, column sort, tabular numbers |
+| `LiveIndicator` | Pulsing dot + "Live" — the only looping animation in the product |
+| `EmptyState` | States what's missing and the single next action; no illustrations |
+
+Built on Radix primitives via shadcn/ui (accessible behaviour) and styled with Tailwind CSS against the tokens above.
+
+### 13.8 Pages
+
+| Route | Purpose | Layout notes |
+|---|---|---|
+| `/` | Landing | Hero (headline + *The Intercept*) → the problem, with the cited research → *Predict · Watch · Analyze · Enforce* as a sticky-scroll sequence → live feed preview (real data) → integrations in code tabs (CLI, Action, Proxy, MCP) → benchmark snapshot (only measured numbers) → footer |
+| `/check` | Check any package | Centred input with ecosystem toggle; result card animates in below |
+| `/p/[ecosystem]/[name]` | Package report | Header (name, badge, score) · RiskMeter · SignalList · Timeline · versions · sandbox behaviour |
+| `/feed` | Live threat feed | Filterable table; severity and ecosystem filters; Realtime updates |
+| `/phantoms` | Phantom registry | Registered phantoms only; recurrence statistics per model |
+| `/benchmark` | Evaluation results | Metrics table, ROC curve, methodology, dataset versions, known failures |
+| `/docs` | Documentation | Install, CLI reference, Action, proxy, MCP, policy |
+| `/app/*` (v1) | Dashboard | Projects, scans, policy editor, alert subscriptions |
+
+**Hero copy draft:**
+> *Your AI suggested a package.*
+> **Does it exist — and should it?**
+> PhantomGate stops hallucinated and weaponised dependencies before `install` runs.
+
+### 13.9 Accessibility and quality bar
+
+- WCAG 2.2 AA: contrast, visible 2 px focus rings (accent, 2 px offset), full keyboard operation, target sizes ≥ 24 px.
+- Semantic HTML first; Radix for complex widgets; screen-reader labels on every icon-only control.
+- Performance budget: LCP ≤ 2.0 s, CLS ≤ 0.05, INP ≤ 200 ms on a mid-range phone; JavaScript for the landing page ≤ 120 KB gzipped.
+- Every page tested in dark, light, reduced-motion and 200% zoom before release.
+
+---
+
+## 14. Engineering workflow
+
+- **Monorepo:** `cli/`, `workers/`, `web/`, `supabase/`, `bench/`, `docs/`.
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat(cli): …`, `fix(workers): …`, `docs(design): …`). One coherent change per commit; pushed at the end of every working session so progress is visible and recoverable.
+- **Branches:** commit to `main` while the project is in early development; move to short-lived feature branches with pull requests once CI is in place (PRs then show review history).
+- **CI (GitHub Actions):** lint + test per package, schema migration check, contrast test, benchmark regeneration on tagged releases.
+- **Releases:** tagged per milestone, with changelog and prebuilt CLI binaries.
+- **Secrets:** never committed; Supabase service-role key only in GitHub Actions secrets and worker hosts.
+
+---
+
+## 15. Risks and open questions
+
+| Risk / question | Plan |
+|---|---|
+| Hallucination recurrence may be lower for current models than reported | Measure it (§12); if low, weight the product towards detection and enforcement rather than prediction |
+| False positives would make developers uninstall the tool | FPR target gates releases; default policy is `warn`; allowlists |
+| Supabase free project pauses when idle | Scheduled watcher keeps it active; document recovery |
+| Registry API changes (npm replication changes in 2025) | Per-name lookups as the primary path; feed adapters are optional |
+| Ethics of publishing phantom names | Registered-only publication (T4); coordinate with registry security teams |
+| Sandbox evasion | Documented limitation; static and version-diff signals don't depend on execution |
+| Open: licence choice | To decide before the first release (Apache-2.0 or MIT are common for tools like this) |
+
+---
+
+## 16. References
+
+- J. Spracklen et al., *We Have a Package for You! A Comprehensive Analysis of Package Hallucinations by Code Generating LLMs*, USENIX Security 2025 — [paper page](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen), [arXiv:2406.10279](https://arxiv.org/abs/2406.10279)
+- PEP 503 — Simple Repository API (name normalization) — <https://peps.python.org/pep-0503/>
+- GitHub Changelog, *Changes and deprecation notice for npm replication APIs* (Feb 2025) — <https://github.blog/changelog/2025-02-27-changes-and-deprecation-notice-for-npm-replication-apis/>
+- Supabase, *Do Supabase projects pause when they're inactive?* — <https://supabase.com/kb/faqs/platform/free-project-pausing>
+- AWS, *AWS Free Tier now offers $200 in credits and 6-month free plan* (Jul 2025) — <https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan>
+- Existing tools reviewed: [slopcheck](https://pypi.org/project/slopcheck/), [SlopGuard](https://pypi.org/project/slopguard-cli/)
