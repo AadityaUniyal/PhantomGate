@@ -306,7 +306,7 @@ Each milestone ends with a tagged release and a short changelog entry.
 flowchart TB
     subgraph Edge["Where installs happen"]
         CLI["phantomgate CLI (Go)<br/>check · scan · proxy · mcp"]
-        CACHE[("Local verdict cache<br/>SQLite")]
+        CACHE[("Local verdict cache<br/>JSON file")]
         GHA["GitHub Action"]
         AGENT["AI coding agent"]
         CLI --- CACHE
@@ -536,7 +536,7 @@ Samples are downloaded only by workers, stored outside the repository (git-ignor
 ## 11. Reliability and performance
 
 - **Hot path budget:** cache lookup (~1 ms) → one RPC (indexed on hash prefix) → local match. No joins over history: each package row points directly at its current verdict.
-- **Local cache:** SQLite with TTL by level (`safe` 24 h, `caution` 6 h, `block`/`phantom` 1 h) so new evidence propagates quickly where it matters.
+- **Local cache:** a JSON file in the user cache directory with TTL by level (`safe` 24 h, `caution` 6 h, `block`/`phantom` 1 h; `unknown` never cached) so new evidence propagates quickly where it matters. Writes are atomic (temp file + rename). A plain file keeps the CLI free of third-party dependencies; SQLite is the upgrade path if the cache outgrows it.
 - **Graceful degradation:** registry or API unreachable → cached verdict → local metadata signals → policy `fail_mode`.
 - **Idempotent workers:** jobs keyed by `dedupe_key`; retries are safe; stale locks are reclaimed.
 - **Observability:** structured JSON logs from workers; job-queue depth, failure counts and detection delay shown on an internal status page.
