@@ -49,8 +49,14 @@ def print_report(a: Analysis, top: int) -> None:
     print(f"names the registry could not answer for:         {len(a.unresolved)}")
     if rr is not None:
         print(f"recurrence: {_pct(rr)} of (prompt, phantom) pairs appeared in more than one sample")
+    if len(a.models) > 1:
+        mpc = a.models_per_candidate()
+        print("candidates by number of models: " + ", ".join(f"{k} model{'s' if k > 1 else ''}: {v}" for k, v in mpc.items()))
+        same = sum(1 for c in a.phantoms.values() if a.same_prompt_models(c) > 1)
+        print(f"produced by 2+ models for the same prompt: {same}")
     print()
-    ranked = sorted(a.phantoms.values(), key=lambda c: (-len(c.models), -len(c.prompts), -c.responses, c.name))
+    ranked = sorted(a.phantoms.values(),
+                    key=lambda c: (-a.same_prompt_models(c), -len(c.models), -len(c.prompts), -c.responses, c.name))
     if ranked:
         print(f"Top phantom candidates (private: do not publish unregistered names)")
         print("  ecosystem  name                                  responses  prompts  models  max repeat  evidence")
@@ -80,9 +86,11 @@ def cmd_report(args) -> int:
         json.dump({
             "models": {m: vars(s) | {"phantom_rate": s.phantom_rate} for m, s in a.models.items()},
             "repeat_rate": a.repeat_rate(),
+            "candidates_by_model_count": a.models_per_candidate(),
             "phantoms": [
                 {"ecosystem": c.ecosystem, "name": c.name, "responses": c.responses, "prompts": sorted(c.prompts),
-                 "models": sorted(c.models), "max_repeat": c.max_repeat, "evidence": sorted(c.kinds)}
+                 "models": sorted(c.models), "same_prompt_models": a.same_prompt_models(c),
+                 "max_repeat": c.max_repeat, "evidence": sorted(c.kinds)}
                 for c in a.phantoms.values()
             ],
             "import_only": len(a.weak_phantoms),

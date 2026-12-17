@@ -61,6 +61,22 @@ class Analysis:
             return None
         return sum(1 for n in pairs if n > 1) / len(pairs)
 
+    def models_per_candidate(self) -> dict[int, int]:
+        """How many candidates were produced by 1, 2, 3... different models: {1: 30, 2: 4}."""
+        counts: dict[int, int] = defaultdict(int)
+        for c in self.phantoms.values():
+            counts[len(c.models)] += 1
+        return dict(sorted(counts.items()))
+
+    def same_prompt_models(self, c: Candidate) -> int:
+        """Most models that produced this name for the same prompt: the strongest recurrence signal,
+        since independent models converging on one invented name is what an attacker would bet on."""
+        model_of = {r["run_key"]: r["model"] for r in self.runs}
+        by_prompt: dict[str, set[str]] = defaultdict(set)
+        for run_key, prompt_id in c.per_prompt:
+            by_prompt[prompt_id].add(model_of.get(run_key, run_key))
+        return max((len(m) for m in by_prompt.values()), default=0)
+
 
 def mentions_by_response(runs: list[tuple[dict, list[dict]]]) -> list[tuple[dict, dict, list[Mention]]]:
     return [(meta, r, extract(r["text"])) for meta, responses in runs for r in responses]

@@ -126,6 +126,19 @@ class Analysis(unittest.TestCase):
         with_imports = analyse(runs, existence, include_imports=True)
         self.assertEqual(len(with_imports.hits["k"]), 2)
 
+    def test_cross_model_recurrence(self):
+        text = "```bash\npip install shared-ghost\n```"
+        runs = [
+            ({"run_key": "k1", "model": "m1", "prompt_set": "s"}, [{"prompt_id": "p1", "sample": 0, "text": text}]),
+            ({"run_key": "k2", "model": "m2", "prompt_set": "s"}, [{"prompt_id": "p1", "sample": 0, "text": text},
+                                                                   {"prompt_id": "p2", "sample": 0, "text": "```bash\npip install lone-ghost\n```"}]),
+            ({"run_key": "k3", "model": "m3", "prompt_set": "s"}, [{"prompt_id": "p9", "sample": 0, "text": text}]),
+        ]
+        a = analyse(runs, {k: False for k in all_keys(runs)})
+        self.assertEqual(a.models_per_candidate(), {1: 1, 3: 1})
+        self.assertEqual(a.same_prompt_models(a.phantoms[("pypi", "shared-ghost")]), 2)  # m3 used another prompt
+        self.assertEqual(a.same_prompt_models(a.phantoms[("pypi", "lone-ghost")]), 1)
+
     def test_unknown_existence_is_not_a_phantom(self):
         runs = self.runs()
         a = analyse(runs, {k: None for k in all_keys(runs)})
