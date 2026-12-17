@@ -1,0 +1,29 @@
+# Supabase
+
+PhantomGate's database: Postgres 17 on Supabase (project **PhantomGate**, region `eu-west-1`).
+
+## Migrations
+
+| File | What it does |
+|---|---|
+| `20261217000000_init_schema.sql` | Tables, enums, triggers, k-anonymous lookup RPC, job queue functions, RLS policies, Realtime for `alerts` |
+| `20261217000100_harden_privileges.sql` | Removes API access to Supabase's `rls_auto_enable()` event-trigger function; documents service-role-only tables |
+
+Both are applied to the hosted project. To apply to a new project, run them in order — with the Supabase CLI (`supabase db push`), the Supabase MCP server's `apply_migration`, or the dashboard SQL editor.
+
+## Access model
+
+| Data | anon / signed-in users | Workers (service role) |
+|---|---|---|
+| packages, versions, signals, verdicts, sandbox reports, alerts, harvest runs | read | read / write |
+| phantom names | read **only once registered** | read / write |
+| harvest hits, analysis jobs | none | read / write |
+| profiles, projects, policies, scans, scan items | owner only | read / write |
+
+## Security advisor status
+
+After both migrations the advisor reports only two expected notices: `analysis_jobs` and `harvest_hits` have RLS enabled with no policies, which is intentional (service role only). Unused-index notices are expected until the database receives traffic.
+
+## Secrets
+
+Never commit the `service_role` key or the database password. Workers read them from GitHub Actions secrets; the web app and CLI use only the public (publishable/anon) key.
