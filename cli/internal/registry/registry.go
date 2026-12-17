@@ -34,6 +34,10 @@ type Metadata struct {
 	// (pip then builds the sdist, executing setup.py).
 	InstallScripts  *bool  `json:"install_scripts,omitempty"`
 	WeeklyDownloads *int64 `json:"weekly_downloads,omitempty"`
+	// ScopeOwned is set only for a scoped npm name that does not exist: true when an npm
+	// user or organisation already holds the scope (only they can publish under it), false
+	// when nobody does, nil when the registry could not tell.
+	ScopeOwned *bool `json:"scope_owned,omitempty"`
 }
 
 // Client looks up metadata for one package. A package that does not exist is
@@ -79,6 +83,19 @@ func newGetter(c *http.Client) *httpGetter {
 // get returns the body for 200, (nil, nil) for 404, and an ErrUnavailable-wrapped
 // error once retries for 429/5xx/network errors are exhausted.
 func (g *httpGetter) get(ctx context.Context, url, accept string) ([]byte, error) {
+	return g.do(ctx, http.MethodGet, url, accept)
+}
+
+// exists sends HEAD and reports 200 as true and 404 as false, with the same retries as get.
+func (g *httpGetter) exists(ctx context.Context, url string) (bool, error) {
+	body, err := g.do(ctx, http.MethodHead, url, "")
+	if err != nil {
+		return false, err
+	}
+	return body != nil, nil
+}
+
+func (g *httpGetter) do(ctx context.Context, method, url, accept string) ([]byte, error) {
 	var lastErr error
 	for attempt := 0; attempt < g.attempts; attempt++ {
 		if attempt > 0 {
@@ -87,7 +104,7 @@ func (g *httpGetter) get(ctx context.Context, url, accept string) ([]byte, error
 			}
 		}
 
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		req, err := http.NewRequestWithContext(ctx, method, url, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -116,6 +133,9 @@ func (g *httpGetter) get(ctx context.Context, url, accept string) ([]byte, error
 			}
 			if len(body) > maxBody {
 				return nil, fmt.Errorf("%w: response from %s exceeds %d bytes", ErrUnavailable, url, maxBody)
+			}
+			if body == nil {
+				body = []byte{} // non-nil marks "found", also for HEAD and empty bodies
 			}
 			return body, nil
 		case resp.StatusCode == http.StatusNotFound:

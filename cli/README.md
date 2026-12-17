@@ -70,9 +70,17 @@ References that do not come from a registry — local paths, editable installs, 
 
 **Not read yet:** `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `uv.lock`, `Pipfile`, `setup.py`/`setup.cfg`. pyproject.toml is parsed by a small built-in TOML reader that covers dependency declarations; it reports anything it cannot parse rather than guessing.
 
-## What the local engine does (`metadata-v0`)
+## What the local engine does (`metadata-v1`)
 
 Scores public registry metadata only: package age, release count, install-time code (npm lifecycle scripts, or a PyPI release with no wheel), missing description and repository, single maintainer on a new package, low weekly downloads (npm), and signs of an established package. It never downloads or runs package code.
+
+A name that does not exist is a `phantom`. For a scoped npm name (`@scope/name`) the engine also asks npm who holds the scope (a `HEAD` request to the registry's org endpoint, which answers for users and organisations alike):
+
+- **scope held** (`scope_owned`, risk 60): only the scope's owner can publish under it, so nobody else can squat the name. It is still reported as `phantom`, because the package does not exist and the name was probably invented.
+- **scope unclaimed** (`scope_unclaimed`, risk 100): anyone could claim the scope and publish that exact name. This is the dangerous case.
+- If npm cannot answer, no reason is added and the risk stays 100.
+
+`metadata-v1` added this scope check; `metadata-v0` treated every missing name the same.
 
 **Limits:** metadata can only raise a package to `caution`; `block` requires analysis evidence from the PhantomGate service, which is not built yet. A quiet, older package with an innocent-looking profile will score `safe` even if its code is malicious — that is what static and sandbox analysis are for (see [DESIGN.md](../docs/DESIGN.md) §4–5).
 
@@ -84,6 +92,6 @@ internal/pkgname    reference parsing, PEP 503 / npm normalization, lookup hash
 internal/manifest   requirements, pyproject.toml, package.json and package-lock parsers
 internal/registry   PyPI and npm clients (retries, size limits, 404 = not found)
 internal/service    k-anonymous verdict lookup against the PhantomGate service
-internal/verdict    metadata-v0 scoring with explainable reasons
+internal/verdict    metadata-v1 scoring with explainable reasons
 internal/cache      on-disk verdict cache with per-level TTL
 ```

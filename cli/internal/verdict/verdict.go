@@ -1,6 +1,6 @@
 // Package verdict turns registry metadata into an explainable risk verdict.
 //
-// This is engine "metadata-v0" (DESIGN.md §5): a transparent weighted sum of
+// This is engine "metadata-v1" (DESIGN.md §5): a transparent weighted sum of
 // signals that can be computed locally from public registry metadata alone.
 // Because metadata cannot prove malice, this engine never returns LevelBlock;
 // block verdicts require analysis evidence (static or sandbox) from the service.
@@ -13,7 +13,8 @@ import (
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/registry"
 )
 
-const EngineVersion = "metadata-v0"
+// EngineVersion names the scoring rules. v1 adds npm scope ownership for missing names.
+const EngineVersion = "metadata-v1"
 
 // Level matches public.verdict_level in the database.
 type Level string
@@ -86,6 +87,7 @@ const (
 	wLowDownloads    = 10
 	wSingleMaintain  = 5
 	wEstablished     = -40
+	wScopeOwned      = -40 // missing name in a held npm scope: only the owner can publish it
 	youngStrictDays  = 14
 	youngLooseDays   = 90
 	establishedYears = 2
@@ -99,6 +101,13 @@ func FromMetadata(md *registry.Metadata, now time.Time) Result {
 	if !md.Exists {
 		r.Level, r.Score = LevelPhantom, 100
 		r.add("not_found", fmt.Sprintf("No package with this name exists on %s. It may be an AI hallucination — do not install a lookalike.", registryName), 100)
+		if scope := registry.Scope(md.Name); scope != "" && md.ScopeOwned != nil {
+			if *md.ScopeOwned {
+				r.Score += r.add("scope_owned", fmt.Sprintf("The scope @%s already belongs to an npm user or organisation, so only its owner can publish this name; an outsider cannot squat it. Check that owner's real package names.", scope), wScopeOwned)
+			} else {
+				r.add("scope_unclaimed", fmt.Sprintf("No npm user or organisation holds @%s: anyone could claim the scope and publish this exact name.", scope), 0)
+			}
+		}
 		return r
 	}
 

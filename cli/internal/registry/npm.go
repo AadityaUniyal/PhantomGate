@@ -57,6 +57,7 @@ func (n *NPM) Lookup(ctx context.Context, spec pkgname.Spec) (*Metadata, error) 
 	}
 	md := &Metadata{Ecosystem: pkgname.NPM, Name: spec.Name}
 	if body == nil {
+		md.ScopeOwned = n.scopeOwned(ctx, name)
 		return md, nil
 	}
 
@@ -115,6 +116,36 @@ func (n *NPM) Lookup(ctx context.Context, spec pkgname.Spec) (*Metadata, error) 
 		}
 	}
 	return md, nil
+}
+
+// scopeOwned checks whether anyone holds the scope of a missing scoped name. The org
+// endpoint answers for user scopes as well as organisations: 200 (possibly an empty list)
+// when the scope is held, 404 "Scope not found" when it is not. HEAD avoids downloading
+// the package list, which runs to hundreds of kilobytes for large scopes. The check is
+// best-effort: any failure leaves the answer unknown rather than failing the lookup.
+func (n *NPM) scopeOwned(ctx context.Context, name string) *bool {
+	scope := Scope(name)
+	if scope == "" {
+		return nil
+	}
+	owned, err := n.get.exists(ctx, n.RegistryURL+"/-/org/"+url.PathEscape(scope)+"/package")
+	if err != nil {
+		return nil
+	}
+	return boolPtr(owned)
+}
+
+// Scope returns the scope of an npm name without the "@" ("@acme/widget" -> "acme"),
+// or "" for an unscoped name.
+func Scope(name string) string {
+	if !strings.HasPrefix(name, "@") {
+		return ""
+	}
+	scope, _, ok := strings.Cut(name[1:], "/")
+	if !ok {
+		return ""
+	}
+	return scope
 }
 
 // escapeNPMName encodes the scope separator: "@scope/name" -> "@scope%2Fname".

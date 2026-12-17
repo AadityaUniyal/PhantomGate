@@ -152,6 +152,61 @@ func TestGivesUpAsUnavailable(t *testing.T) {
 	}
 }
 
+func TestNPMScopeOwnership(t *testing.T) {
+	var heads atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.EscapedPath() {
+		case "/-/org/acme/package":
+			if r.Method != http.MethodHead {
+				t.Errorf("scope check used %s, want HEAD", r.Method)
+			}
+			heads.Add(1)
+			w.Write([]byte(`{}`)) // held scope with no packages still answers 200
+		case "/-/org/flaky/package":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		default:
+			http.NotFound(w, r) // packages missing; scope "nobody" not found
+		}
+	}))
+	defer srv.Close()
+	n := &NPM{RegistryURL: srv.URL, DownloadsURL: srv.URL, get: fastGetter(srv.Client())}
+
+	for _, tc := range []struct {
+		name string
+		want *bool
+	}{
+		{"@Acme/made-up", boolPtr(true)},
+		{"@nobody/made-up", boolPtr(false)},
+		{"@flaky/made-up", nil}, // unavailable: unknown, and the lookup still succeeds
+		{"made-up", nil},        // unscoped: not checked
+	} {
+		md, err := n.Lookup(context.Background(), pkgname.Spec{Ecosystem: pkgname.NPM, Name: tc.name})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if md.Exists {
+			t.Errorf("%s: should not exist", tc.name)
+		}
+		switch {
+		case tc.want == nil && md.ScopeOwned != nil:
+			t.Errorf("%s: ScopeOwned = %v, want nil", tc.name, *md.ScopeOwned)
+		case tc.want != nil && (md.ScopeOwned == nil || *md.ScopeOwned != *tc.want):
+			t.Errorf("%s: ScopeOwned = %v, want %v", tc.name, md.ScopeOwned, *tc.want)
+		}
+	}
+	if heads.Load() != 1 {
+		t.Errorf("held scope checked %d times, want 1", heads.Load())
+	}
+}
+
+func TestScope(t *testing.T) {
+	for in, want := range map[string]string{"@acme/widget": "acme", "widget": "", "@broken": "", "": ""} {
+		if got := Scope(in); got != want {
+			t.Errorf("Scope(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestEscapeNPMName(t *testing.T) {
 	for in, want := range map[string]string{
 		"left-pad":    "left-pad",
