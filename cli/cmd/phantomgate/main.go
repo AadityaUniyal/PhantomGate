@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"sync"
 	"time"
 
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/cache"
@@ -33,6 +34,7 @@ const usage = `PhantomGate — stop hallucinated and weaponised dependencies bef
 
 Usage:
   phantomgate check [flags] <ecosystem>:<name>[@version] ...
+  phantomgate scan  [flags] [manifest or directory ...]
   phantomgate cache stats|clear
   phantomgate version
 
@@ -40,8 +42,10 @@ Examples:
   phantomgate check pypi:requests npm:@types/node
   phantomgate check --fail-on caution --json npm:some-new-package
   phantomgate check --offline pypi:requests     # registry metadata only
+  phantomgate scan                              # manifests in the current directory
+  phantomgate scan requirements.txt web/package-lock.json
 
-Run 'phantomgate check -h' for check flags.
+Run 'phantomgate check -h' or 'phantomgate scan -h' for flags.
 `
 
 func main() {
@@ -58,6 +62,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "check":
 		return runCheck(ctx, args[1:], stdout, stderr)
+	case "scan":
+		return runScan(ctx, args[1:], stdout, stderr)
 	case "cache":
 		return runCache(args[1:], stdout, stderr)
 	case "version", "--version", "-v":
@@ -79,15 +85,45 @@ type checkOptions struct {
 	timeout    time.Duration
 }
 
+// policyFlags are shared by check and scan.
+type policyFlags struct {
+	failOn                                *string
+	failClosed, jsonOut, noCache, offline *bool
+	timeout                               *time.Duration
+}
+
+func addPolicyFlags(fs *flag.FlagSet, defaultTimeout time.Duration) policyFlags {
+	return policyFlags{
+		failOn:     fs.String("fail-on", "block", "exit 1 when any verdict is at least this severe: caution, block (also fails on phantom) or phantom"),
+		failClosed: fs.Bool("fail-closed", false, "treat an unreachable registry as blocking (exit 3) instead of warning"),
+		jsonOut:    fs.Bool("json", false, "print results as JSON"),
+		noCache:    fs.Bool("no-cache", false, "ignore and do not update the local verdict cache"),
+		offline:    fs.Bool("offline", false, "skip the PhantomGate service; use only registry metadata"),
+		timeout:    fs.Duration("timeout", defaultTimeout, "overall timeout"),
+	}
+}
+
+func (f policyFlags) options(cmd string, stderr io.Writer) (checkOptions, bool) {
+	level, err := verdict.ParseLevel(*f.failOn)
+	if err != nil || level == verdict.LevelSafe || level == verdict.LevelUnknown {
+		fmt.Fprintf(stderr, "%s: --fail-on must be caution, block or phantom\n", cmd)
+		return checkOptions{}, false
+	}
+	return checkOptions{failOn: level, failClosed: *f.failClosed, jsonOut: *f.jsonOut, noCache: *f.noCache, timeout: *f.timeout}, true
+}
+
+func (f policyFlags) deps(stderr io.Writer) deps {
+	d := newDeps(stderr)
+	if *f.offline {
+		d.service = nil
+	}
+	return d
+}
+
 func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	failOn := fs.String("fail-on", "block", "exit 1 when any verdict is at least this severe: caution, block (also fails on phantom) or phantom")
-	failClosed := fs.Bool("fail-closed", false, "treat an unreachable registry as blocking (exit 3) instead of warning")
-	jsonOut := fs.Bool("json", false, "print results as JSON")
-	noCache := fs.Bool("no-cache", false, "ignore and do not update the local verdict cache")
-	offline := fs.Bool("offline", false, "skip the PhantomGate service; use only registry metadata")
-	timeout := fs.Duration("timeout", 20*time.Second, "overall timeout")
+	pf := addPolicyFlags(fs, 20*time.Second)
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
@@ -95,9 +131,8 @@ func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		fmt.Fprintln(stderr, "check: at least one package is required, e.g. pypi:requests")
 		return exitUsage
 	}
-	level, err := verdict.ParseLevel(*failOn)
-	if err != nil || level == verdict.LevelSafe || level == verdict.LevelUnknown {
-		fmt.Fprintln(stderr, "check: --fail-on must be caution, block or phantom")
+	opts, ok := pf.options("check", stderr)
+	if !ok {
 		return exitUsage
 	}
 
@@ -110,13 +145,7 @@ func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		}
 		specs = append(specs, s)
 	}
-
-	opts := checkOptions{failOn: level, failClosed: *failClosed, jsonOut: *jsonOut, noCache: *noCache, timeout: *timeout}
-	d := newDeps(stderr)
-	if *offline {
-		d.service = nil
-	}
-	return checkAll(ctx, specs, opts, d, stdout, stderr)
+	return checkAll(ctx, specs, opts, pf.deps(stderr), stdout, stderr)
 }
 
 // verdictService is the hosted verdict lookup (service.Client in production).
@@ -162,11 +191,7 @@ func checkAll(ctx context.Context, specs []pkgname.Spec, opts checkOptions, d de
 	ctx, cancel := context.WithTimeout(ctx, opts.timeout)
 	defer cancel()
 
-	results := make([]checkResult, 0, len(specs))
-	for _, s := range specs {
-		results = append(results, checkOne(ctx, s, opts, d, stderr))
-	}
-
+	results := checkMany(ctx, specs, opts, d, stderr)
 	if opts.jsonOut {
 		if err := writeJSON(stdout, results); err != nil {
 			fmt.Fprintln(stderr, "error:", err)
@@ -175,7 +200,49 @@ func checkAll(ctx context.Context, specs []pkgname.Spec, opts checkOptions, d de
 	} else {
 		renderResults(stdout, results, useColor(stdout))
 	}
+	return exitCode(results, opts)
+}
 
+// checkWorkers bounds concurrent lookups: fast for large manifests, polite to registries.
+const checkWorkers = 8
+
+// checkMany checks specs concurrently and returns results in input order.
+func checkMany(ctx context.Context, specs []pkgname.Spec, opts checkOptions, d deps, stderr io.Writer) []checkResult {
+	results := make([]checkResult, len(specs))
+	if len(specs) == 0 {
+		return results
+	}
+	if d.store != nil && !opts.noCache {
+		d.store.Batch() // one cache write for the whole run
+		defer func() {
+			if err := d.store.Flush(); err != nil {
+				fmt.Fprintln(stderr, "warning: writing cache:", err)
+			}
+		}()
+	}
+
+	errw := &lockedWriter{w: stderr}
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range min(checkWorkers, len(specs)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				results[i] = checkOne(ctx, specs[i], opts, d, errw)
+			}
+		}()
+	}
+	for i := range specs {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	return results
+}
+
+// exitCode applies the --fail-on / --fail-closed policy (DESIGN.md §9.2).
+func exitCode(results []checkResult, opts checkOptions) int {
 	code := exitAllowed
 	for _, r := range results {
 		switch {
@@ -188,7 +255,24 @@ func checkAll(ctx context.Context, specs []pkgname.Spec, opts checkOptions, d de
 	return code
 }
 
+// lockedWriter serialises warnings written by concurrent checks.
+type lockedWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
+}
+
+// perPackageTimeout stops one slow lookup from using a whole scan's time budget.
+const perPackageTimeout = 60 * time.Second
+
 func checkOne(ctx context.Context, s pkgname.Spec, opts checkOptions, d deps, stderr io.Writer) checkResult {
+	ctx, cancel := context.WithTimeout(ctx, perPackageTimeout)
+	defer cancel()
 	res := checkResult{Ref: s.String(), Package: string(s.Ecosystem) + ":" + s.Normalized()}
 	key := s.Hash()
 
@@ -224,7 +308,10 @@ func checkOne(ctx context.Context, s pkgname.Spec, opts checkOptions, d deps, st
 	md, err := client.Lookup(ctx, s)
 	if err != nil {
 		msg := "Could not reach the registry; no verdict."
-		if !errors.Is(err, registry.ErrUnavailable) && !errors.Is(err, context.DeadlineExceeded) {
+		switch {
+		case errors.Is(err, context.DeadlineExceeded):
+			msg = "Timed out reading registry metadata; no verdict. Try a longer --timeout."
+		case !errors.Is(err, registry.ErrUnavailable):
 			msg = "Lookup failed: " + err.Error()
 		}
 		res.Verdict = verdict.Unknown(msg, d.now())

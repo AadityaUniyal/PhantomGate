@@ -27,45 +27,58 @@ const (
 	ansiDim   = "\x1b[2m"
 )
 
-func renderResults(w io.Writer, results []checkResult, color bool) {
-	paint := func(code, s string) string {
+func painter(color bool) func(code, s string) string {
+	return func(code, s string) string {
 		if !color {
 			return s
 		}
 		return code + s + ansiReset
 	}
+}
 
+func renderResults(w io.Writer, results []checkResult, color bool) {
+	paint := painter(color)
 	for i, r := range results {
 		if i > 0 {
 			fmt.Fprintln(w)
 		}
-		st := levelStyle[r.Verdict.Level]
-		label := strings.ToUpper(string(r.Verdict.Level))
-		header := fmt.Sprintf("%s %-8s %s", st.symbol, label, r.Ref)
-		fmt.Fprint(w, paint(st.ansi+ansiBold, header))
-		if r.Verdict.Level != verdict.LevelUnknown {
-			fmt.Fprint(w, paint(ansiDim, fmt.Sprintf("  risk %.0f/100", r.Verdict.Score)))
-		}
-		switch r.Source {
-		case "cache":
-			fmt.Fprint(w, paint(ansiDim, "  (cached)"))
-		case "service":
-			fmt.Fprint(w, paint(ansiDim, "  (PhantomGate analysis)"))
-		case "registry":
-			fmt.Fprint(w, paint(ansiDim, "  (registry metadata)"))
-		}
-		fmt.Fprintln(w)
+		renderVerdict(w, r, paint, true, "")
+	}
+}
 
-		for _, reason := range r.Verdict.Reasons {
-			sign := " "
-			switch {
-			case reason.Weight > 0:
-				sign = "+"
-			case reason.Weight < 0:
-				sign = "−"
-			}
-			fmt.Fprintf(w, "  %s %s\n", paint(ansiDim, sign), reason.Message)
+// renderVerdict prints the verdict line, an optional detail line and, if asked, the reasons.
+func renderVerdict(w io.Writer, r checkResult, paint func(code, s string) string, reasons bool, detail string) {
+	st := levelStyle[r.Verdict.Level]
+	label := strings.ToUpper(string(r.Verdict.Level))
+	header := fmt.Sprintf("%s %-8s %s", st.symbol, label, r.Ref)
+	fmt.Fprint(w, paint(st.ansi+ansiBold, header))
+	if r.Verdict.Level != verdict.LevelUnknown {
+		fmt.Fprint(w, paint(ansiDim, fmt.Sprintf("  risk %.0f/100", r.Verdict.Score)))
+	}
+	switch r.Source {
+	case "cache":
+		fmt.Fprint(w, paint(ansiDim, "  (cached)"))
+	case "service":
+		fmt.Fprint(w, paint(ansiDim, "  (PhantomGate analysis)"))
+	case "registry":
+		fmt.Fprint(w, paint(ansiDim, "  (registry metadata)"))
+	}
+	fmt.Fprintln(w)
+	if detail != "" {
+		fmt.Fprintf(w, "  %s\n", paint(ansiDim, detail))
+	}
+	if !reasons {
+		return
+	}
+	for _, reason := range r.Verdict.Reasons {
+		sign := " "
+		switch {
+		case reason.Weight > 0:
+			sign = "+"
+		case reason.Weight < 0:
+			sign = "−"
 		}
+		fmt.Fprintf(w, "  %s %s\n", paint(ansiDim, sign), reason.Message)
 	}
 }
 

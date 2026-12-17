@@ -7,6 +7,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,11 +20,11 @@ import (
 type fakeClient struct {
 	byName map[string]*registry.Metadata
 	err    error
-	calls  int
+	calls  atomic.Int32 // checks run concurrently
 }
 
 func (f *fakeClient) Lookup(_ context.Context, s pkgname.Spec) (*registry.Metadata, error) {
-	f.calls++
+	f.calls.Add(1)
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -93,8 +94,8 @@ func TestCheckUsesCache(t *testing.T) {
 
 	check(t, d, checkOptions{}, "pypi:requests")
 	_, out := check(t, d, checkOptions{}, "pypi:Requests") // same package after normalization
-	if fc.calls != 1 {
-		t.Errorf("registry calls = %d, want 1 (second check should hit cache)", fc.calls)
+	if fc.calls.Load() != 1 {
+		t.Errorf("registry calls = %d, want 1 (second check should hit cache)", fc.calls.Load())
 	}
 	if !strings.Contains(out, "(cached)") {
 		t.Errorf("expected cached marker in:\n%s", out)
@@ -143,11 +144,11 @@ func TestRunUsageErrors(t *testing.T) {
 type fakeService struct {
 	byName map[string]verdict.Result
 	err    error
-	calls  int
+	calls  atomic.Int32
 }
 
 func (f *fakeService) Lookup(_ context.Context, s pkgname.Spec) (verdict.Result, bool, error) {
-	f.calls++
+	f.calls.Add(1)
 	if f.err != nil {
 		return verdict.Result{}, false, f.err
 	}
@@ -168,8 +169,8 @@ func TestServiceVerdictTakesPrecedence(t *testing.T) {
 	if code != exitBlocked || !strings.Contains(out, "BLOCK") || !strings.Contains(out, "PhantomGate analysis") {
 		t.Errorf("code %d, output:\n%s", code, out)
 	}
-	if fc.calls != 0 {
-		t.Errorf("registry was queried %d times despite a service verdict", fc.calls)
+	if fc.calls.Load() != 0 {
+		t.Errorf("registry was queried %d times despite a service verdict", fc.calls.Load())
 	}
 }
 
