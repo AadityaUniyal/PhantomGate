@@ -8,8 +8,9 @@ PhantomGate's database: Postgres 17 on Supabase (project **PhantomGate**, region
 |---|---|
 | `20261217000000_init_schema.sql` | Tables, enums, triggers, k-anonymous lookup RPC, job queue functions, RLS policies, Realtime for `alerts` |
 | `20261217000100_harden_privileges.sql` | Removes API access to Supabase's `rls_auto_enable()` event-trigger function; documents service-role-only tables |
+| `20261217000200_least_privilege_grants.sql` | Replaces Supabase's default ALL grants with explicit least-privilege grants, so access holds even without RLS |
 
-Both are applied to the hosted project. To apply to a new project, run them in order — with the Supabase CLI (`supabase db push`), the Supabase MCP server's `apply_migration`, or the dashboard SQL editor.
+All are applied to the hosted project. To apply to a new project, run them in order — with the Supabase CLI (`supabase db push`), the Supabase MCP server's `apply_migration`, or the dashboard SQL editor.
 
 ## Access model
 
@@ -22,7 +23,7 @@ Both are applied to the hosted project. To apply to a new project, run them in o
 
 ## Security advisor status
 
-After both migrations the advisor reports only two expected notices: `analysis_jobs` and `harvest_hits` have RLS enabled with no policies, which is intentional (service role only). Unused-index notices are expected until the database receives traffic.
+After these migrations the advisor reports only two expected notices: `analysis_jobs` and `harvest_hits` have RLS enabled with no policies, which is intentional (service role only). Unused-index notices are expected until the database receives traffic.
 
 ## Secrets
 
