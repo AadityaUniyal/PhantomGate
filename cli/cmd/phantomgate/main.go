@@ -14,6 +14,7 @@ import (
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/cache"
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/pkgname"
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/registry"
+	"github.com/AadityaUniyal/PhantomGate/cli/internal/service"
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/verdict"
 )
 
@@ -38,6 +39,7 @@ Usage:
 Examples:
   phantomgate check pypi:requests npm:@types/node
   phantomgate check --fail-on caution --json npm:some-new-package
+  phantomgate check --offline pypi:requests     # registry metadata only
 
 Run 'phantomgate check -h' for check flags.
 `
@@ -80,10 +82,11 @@ type checkOptions struct {
 func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	failOn := fs.String("fail-on", "phantom", "exit 1 when any verdict is at least this severe: caution, block or phantom")
+	failOn := fs.String("fail-on", "block", "exit 1 when any verdict is at least this severe: caution, block (also fails on phantom) or phantom")
 	failClosed := fs.Bool("fail-closed", false, "treat an unreachable registry as blocking (exit 3) instead of warning")
 	jsonOut := fs.Bool("json", false, "print results as JSON")
 	noCache := fs.Bool("no-cache", false, "ignore and do not update the local verdict cache")
+	offline := fs.Bool("offline", false, "skip the PhantomGate service; use only registry metadata")
 	timeout := fs.Duration("timeout", 20*time.Second, "overall timeout")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
@@ -109,19 +112,30 @@ func runCheck(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	}
 
 	opts := checkOptions{failOn: level, failClosed: *failClosed, jsonOut: *jsonOut, noCache: *noCache, timeout: *timeout}
-	return checkAll(ctx, specs, opts, newDeps(stderr), stdout, stderr)
+	d := newDeps(stderr)
+	if *offline {
+		d.service = nil
+	}
+	return checkAll(ctx, specs, opts, d, stdout, stderr)
+}
+
+// verdictService is the hosted verdict lookup (service.Client in production).
+type verdictService interface {
+	Lookup(ctx context.Context, spec pkgname.Spec) (verdict.Result, bool, error)
 }
 
 // deps groups external collaborators so tests can replace them.
 type deps struct {
 	clients func(pkgname.Ecosystem) (registry.Client, error)
-	store   *cache.Store // nil disables caching
+	service verdictService // nil skips the service (offline)
+	store   *cache.Store   // nil disables caching
 	now     func() time.Time
 }
 
 func newDeps(stderr io.Writer) deps {
 	d := deps{
 		clients: func(e pkgname.Ecosystem) (registry.Client, error) { return registry.ForEcosystem(e, nil) },
+		service: service.New(),
 		now:     time.Now,
 	}
 	if path, err := cache.DefaultPath(); err == nil {
@@ -137,7 +151,11 @@ type checkResult struct {
 	Package  string             `json:"package"`
 	Verdict  verdict.Result     `json:"verdict"`
 	Metadata *registry.Metadata `json:"metadata,omitempty"`
-	Cached   bool               `json:"cached"`
+	// Source is where the verdict came from: "cache", "service" or "registry".
+	Source string `json:"source"`
+	Cached bool   `json:"cached"`
+	// ServiceError is set when the service could not be reached and the CLI fell back.
+	ServiceError string `json:"service_error,omitempty"`
 }
 
 func checkAll(ctx context.Context, specs []pkgname.Spec, opts checkOptions, d deps, stdout, stderr io.Writer) int {
@@ -176,13 +194,28 @@ func checkOne(ctx context.Context, s pkgname.Spec, opts checkOptions, d deps, st
 
 	if d.store != nil && !opts.noCache {
 		if e, ok, err := d.store.Get(key); err == nil && ok {
-			res.Verdict, res.Cached = e.Result, true
+			res.Verdict, res.Cached, res.Source = e.Result, true, "cache"
 			return res
 		} else if err != nil {
 			fmt.Fprintln(stderr, "warning: reading cache:", err)
 		}
 	}
 
+	// 1. The hosted service knows about analysed packages (static/sandbox evidence, phantom matches).
+	if d.service != nil {
+		v, found, err := d.service.Lookup(ctx, s)
+		switch {
+		case err != nil:
+			res.ServiceError = err.Error() // degrade gracefully to registry metadata
+		case found:
+			res.Verdict, res.Source = v, "service"
+			d.cachePut(key, res, opts, stderr)
+			return res
+		}
+	}
+
+	// 2. Otherwise score public registry metadata locally.
+	res.Source = "registry"
 	client, err := d.clients(s.Ecosystem)
 	if err != nil {
 		res.Verdict = verdict.Unknown(err.Error(), d.now())
@@ -200,12 +233,17 @@ func checkOne(ctx context.Context, s pkgname.Spec, opts checkOptions, d deps, st
 
 	res.Metadata = md
 	res.Verdict = verdict.FromMetadata(md, d.now())
-	if d.store != nil && !opts.noCache {
-		if err := d.store.Put(key, res.Package, res.Verdict); err != nil {
-			fmt.Fprintln(stderr, "warning: writing cache:", err)
-		}
-	}
+	d.cachePut(key, res, opts, stderr)
 	return res
+}
+
+func (d deps) cachePut(key string, res checkResult, opts checkOptions, stderr io.Writer) {
+	if d.store == nil || opts.noCache {
+		return
+	}
+	if err := d.store.Put(key, res.Package, res.Verdict); err != nil {
+		fmt.Fprintln(stderr, "warning: writing cache:", err)
+	}
 }
 
 func runCache(args []string, stdout, stderr io.Writer) int {

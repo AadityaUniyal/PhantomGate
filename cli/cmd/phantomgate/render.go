@@ -46,8 +46,13 @@ func renderResults(w io.Writer, results []checkResult, color bool) {
 		if r.Verdict.Level != verdict.LevelUnknown {
 			fmt.Fprint(w, paint(ansiDim, fmt.Sprintf("  risk %.0f/100", r.Verdict.Score)))
 		}
-		if r.Cached {
+		switch r.Source {
+		case "cache":
 			fmt.Fprint(w, paint(ansiDim, "  (cached)"))
+		case "service":
+			fmt.Fprint(w, paint(ansiDim, "  (PhantomGate analysis)"))
+		case "registry":
+			fmt.Fprint(w, paint(ansiDim, "  (registry metadata)"))
 		}
 		fmt.Fprintln(w)
 

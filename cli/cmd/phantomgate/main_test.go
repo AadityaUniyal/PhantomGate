@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/cache"
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/pkgname"
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/registry"
+	"github.com/AadityaUniyal/PhantomGate/cli/internal/verdict"
 )
 
 type fakeClient struct {
@@ -63,7 +65,7 @@ func check(t *testing.T, d deps, opts checkOptions, refs ...string) (int, string
 		specs = append(specs, s)
 	}
 	if opts.failOn == "" {
-		opts.failOn = "phantom"
+		opts.failOn = "block" // same default as the flag
 	}
 	if opts.timeout == 0 {
 		opts.timeout = time.Second
@@ -135,5 +137,80 @@ func TestRunUsageErrors(t *testing.T) {
 		if code := run(context.Background(), args, &out, &errOut); code != exitUsage {
 			t.Errorf("run(%q) = %d, want %d", args, code, exitUsage)
 		}
+	}
+}
+
+type fakeService struct {
+	byName map[string]verdict.Result
+	err    error
+	calls  int
+}
+
+func (f *fakeService) Lookup(_ context.Context, s pkgname.Spec) (verdict.Result, bool, error) {
+	f.calls++
+	if f.err != nil {
+		return verdict.Result{}, false, f.err
+	}
+	v, ok := f.byName[s.Normalized()]
+	return v, ok, nil
+}
+
+func TestServiceVerdictTakesPrecedence(t *testing.T) {
+	fc := &fakeClient{byName: map[string]*registry.Metadata{"requests": established()}}
+	fs := &fakeService{byName: map[string]verdict.Result{
+		"requests": {Level: verdict.LevelBlock, Score: 95, EngineVersion: "static-v1",
+			Reasons: []verdict.Reason{{Signal: "credential_access", Message: "Reads ~/.aws/credentials.", Weight: 60}}},
+	}}
+	d := testDeps(t, fc)
+	d.service = fs
+
+	code, out := check(t, d, checkOptions{failOn: verdict.LevelBlock}, "pypi:requests")
+	if code != exitBlocked || !strings.Contains(out, "BLOCK") || !strings.Contains(out, "PhantomGate analysis") {
+		t.Errorf("code %d, output:\n%s", code, out)
+	}
+	if fc.calls != 0 {
+		t.Errorf("registry was queried %d times despite a service verdict", fc.calls)
+	}
+}
+
+func TestServiceMissFallsBackToRegistry(t *testing.T) {
+	fc := &fakeClient{byName: map[string]*registry.Metadata{"requests": established()}}
+	d := testDeps(t, fc)
+	d.service = &fakeService{}
+
+	_, out := check(t, d, checkOptions{jsonOut: true}, "pypi:requests")
+	var got []checkResult
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Source != "registry" || got[0].Verdict.Level != verdict.LevelSafe || got[0].ServiceError != "" {
+		t.Errorf("unexpected result %+v", got[0])
+	}
+}
+
+func TestServiceDownDegradesGracefully(t *testing.T) {
+	fc := &fakeClient{}
+	d := testDeps(t, fc)
+	d.service = &fakeService{err: errors.New("phantomgate service unavailable: dial tcp: timeout")}
+
+	code, out := check(t, d, checkOptions{jsonOut: true}, "npm:not-a-real-pkg-xyz")
+	var got []checkResult
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if code != exitBlocked || got[0].Verdict.Level != verdict.LevelPhantom || got[0].Source != "registry" {
+		t.Errorf("code %d, result %+v", code, got[0])
+	}
+	if !strings.Contains(got[0].ServiceError, "unavailable") {
+		t.Errorf("ServiceError = %q, want the fallback reason recorded", got[0].ServiceError)
+	}
+}
+
+// Regression: the default policy must fail on a service BLOCK verdict, not only on phantoms.
+func TestDefaultFailOnBlocksServiceBlock(t *testing.T) {
+	d := testDeps(t, &fakeClient{})
+	d.service = &fakeService{byName: map[string]verdict.Result{"evil-pkg": {Level: verdict.LevelBlock, Score: 90}}}
+	if code, out := check(t, d, checkOptions{}, "npm:evil-pkg"); code != exitBlocked {
+		t.Errorf("code %d, want %d; output:\n%s", code, exitBlocked, out)
 	}
 }
