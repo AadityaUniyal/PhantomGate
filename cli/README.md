@@ -1,6 +1,6 @@
 # phantomgate CLI
 
-Checks PyPI and npm packages before you install them: does the package exist, and does its public metadata look like a fresh lookalike?
+Checks PyPI and npm packages before you install them: does the package exist, and does its public metadata look like a fresh lookalike? Check single names an AI assistant suggested, or scan a whole project's manifests.
 
 ## Build
 
@@ -16,9 +16,13 @@ go build -o bin/phantomgate ./cmd/phantomgate
 ```bash
 phantomgate check pypi:requests npm:@types/node
 phantomgate check --json --fail-on caution npm:some-new-package
+phantomgate scan                                  # manifests in the current directory
+phantomgate scan requirements.txt web/package-lock.json
 phantomgate cache stats
 phantomgate cache clear
 ```
+
+Flags shared by `check` and `scan`:
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -27,7 +31,8 @@ phantomgate cache clear
 | `--json` | off | Machine-readable output |
 | `--no-cache` | off | Skip the local verdict cache |
 | `--offline` | off | Don't query the PhantomGate service; score registry metadata only |
-| `--timeout` | `20s` | Overall timeout |
+| `--timeout` | `20s` (check), `3m` (scan) | Overall timeout; each package also has a 60s limit |
+| `--verbose` | off | `scan` only: also list packages judged safe |
 
 Exit codes: `0` allowed · `1` blocked by `--fail-on` · `2` usage error · `3` registry unreachable with `--fail-closed`.
 
@@ -46,6 +51,25 @@ Each result shows where its verdict came from: `(cached)`, `(PhantomGate analysi
 
 The default key is a Supabase *publishable* key: safe to ship in a client, because grants and row-level security limit it to reading public verdicts and calling the lookup function.
 
+## Scanning a project
+
+`phantomgate scan` reads these files (directories are searched one level deep, not recursively):
+
+| File | What is read |
+|---|---|
+| `requirements*.txt`, `requirements*.in` | PEP 508 lines; follows `-r` includes (cycle-safe); exact `==` pins kept as the version |
+| `pyproject.toml` | `[project] dependencies` and `optional-dependencies` (PEP 621), `[dependency-groups]` (PEP 735), `[build-system] requires` (installed at build time, so just as exposed), Poetry dependency tables |
+| `package.json` | `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`; aliases (`npm:real@^1`) are checked under the real name |
+| `package-lock.json`, `npm-shrinkwrap.json` | lockfile v1–v3: every installed package, including transitive ones, with its exact version |
+
+Packages are checked concurrently (8 at a time) and de-duplicated across files. The report leads with a count per verdict, lists findings most severe first with the `file:line` that declared each one and whether it is a direct or transitive dependency, and hides safe packages unless `--verbose`.
+
+References that do not come from a registry — local paths, editable installs, Git and URL dependencies, workspace links — are **listed as not checked**, never silently dropped, so a scan can't look cleaner than it is. A malformed manifest is an error (exit 2) naming the file and line.
+
+`--json` prints `{files, summary, results, skipped}`; each result carries `declared_in` and `direct`.
+
+**Not read yet:** `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `uv.lock`, `Pipfile`, `setup.py`/`setup.cfg`. pyproject.toml is parsed by a small built-in TOML reader that covers dependency declarations; it reports anything it cannot parse rather than guessing.
+
 ## What the local engine does (`metadata-v0`)
 
 Scores public registry metadata only: package age, release count, install-time code (npm lifecycle scripts, or a PyPI release with no wheel), missing description and repository, single maintainer on a new package, low weekly downloads (npm), and signs of an established package. It never downloads or runs package code.
@@ -57,6 +81,7 @@ Scores public registry metadata only: package age, release count, install-time c
 ```
 cmd/phantomgate     command-line entry point and output rendering
 internal/pkgname    reference parsing, PEP 503 / npm normalization, lookup hash
+internal/manifest   requirements, pyproject.toml, package.json and package-lock parsers
 internal/registry   PyPI and npm clients (retries, size limits, 404 = not found)
 internal/service    k-anonymous verdict lookup against the PhantomGate service
 internal/verdict    metadata-v0 scoring with explainable reasons
