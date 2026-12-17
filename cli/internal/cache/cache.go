@@ -55,6 +55,8 @@ type Store struct {
 	mu      sync.Mutex
 	entries map[string]Entry
 	loaded  bool
+	batch   bool // defer writes until Flush
+	dirty   bool
 }
 
 // Open returns a store at path. The file is created lazily on first write.
@@ -124,6 +126,30 @@ func (s *Store) Put(key, ref string, r verdict.Result) error {
 	}
 	s.entries[key] = Entry{Ref: ref, Result: r, ExpiresAt: s.now().Add(ttl)}
 	s.prune()
+	if s.batch {
+		s.dirty = true
+		return nil
+	}
+	return s.save()
+}
+
+// Batch defers file writes until Flush, so checking hundreds of packages writes the
+// cache once instead of once per package.
+func (s *Store) Batch() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.batch = true
+}
+
+// Flush writes pending changes and ends batch mode.
+func (s *Store) Flush() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.batch = false
+	if !s.dirty {
+		return nil
+	}
+	s.dirty = false
 	return s.save()
 }
 

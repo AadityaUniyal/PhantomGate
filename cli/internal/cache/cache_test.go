@@ -91,3 +91,26 @@ func TestClear(t *testing.T) {
 		t.Errorf("Clear on missing file: %v", err)
 	}
 }
+
+func TestBatchDefersWritesUntilFlush(t *testing.T) {
+	clock := time.Now()
+	s := newStore(t, &clock)
+	s.Batch()
+	for _, k := range []string{"a", "b", "c"} {
+		if err := s.Put(k, "pypi:"+k, verdict.Result{Level: verdict.LevelSafe}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(s.Path()); !os.IsNotExist(err) {
+		t.Fatalf("cache file written before Flush (stat err = %v)", err)
+	}
+	if _, ok, _ := s.Get("b"); !ok {
+		t.Error("batched entry not readable in memory")
+	}
+	if err := s.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if total, _, err := Open(s.Path()).Stats(); err != nil || total != 3 {
+		t.Errorf("after Flush: %d entries on disk, err %v; want 3", total, err)
+	}
+}
