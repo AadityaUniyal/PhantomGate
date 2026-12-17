@@ -150,6 +150,14 @@ class Prompts(unittest.TestCase):
         self.assertEqual({p.ecosystem for p in ps.prompts}, {"pypi", "npm"})
         self.assertRegex(ps.id, r"^v1@[0-9a-f]{12}$")
 
+    def test_id_ignores_line_endings(self):
+        with tempfile.TemporaryDirectory() as d:
+            line = json.dumps({"id": "x", "ecosystem": "pypi", "prompt": "p"})
+            for name, sep in (("lf.jsonl", "\n"), ("crlf.jsonl", "\r\n")):
+                with open(os.path.join(d, name), "w", newline="") as f:
+                    f.write(line + sep)
+            self.assertEqual(load(os.path.join(d, "lf.jsonl")).digest, load(os.path.join(d, "crlf.jsonl")).digest)
+
     def test_rejects_duplicates(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "bad.jsonl")

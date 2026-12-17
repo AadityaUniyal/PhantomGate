@@ -30,7 +30,8 @@ class PromptSet:
 
 def load(path: str) -> PromptSet:
     with open(path, "rb") as f:
-        raw = f.read()
+        # Hash with LF line endings so a Windows checkout (CRLF) gets the same prompt-set id.
+        raw = f.read().replace(b"\r\n", b"\n")
     prompts, seen = [], set()
     for n, line in enumerate(raw.decode("utf-8").splitlines(), 1):
         if not line.strip():

@@ -1,0 +1,3 @@
+# Keep data files byte-identical across platforms (the prompt-set id is a content hash).
+*.jsonl text eol=lf
+*.sql   text eol=lf
