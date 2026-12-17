@@ -607,12 +607,12 @@ Dark theme is the default (developers live in dark editors); light theme is full
 | Token | Dark | Light | Meaning |
 |---|---|---|---|
 | `--accent` / `--phantom` | `#8B85FF` | `#5B55D6` | Brand colour; also the *phantom* verdict — the product's core concept |
-| `--safe` | `#3FB68B` | `#1E8A63` | Safe |
-| `--caution` | `#E5A43B` | `#A86A00` | Caution |
+| `--safe` | `#3FB68B` | `#17774F` | Safe |
+| `--caution` | `#E5A43B` | `#8F5D00` | Caution |
 | `--block` | `#F0524F` | `#C9302C` | Block |
 | `--unknown` | `#7C838C` | `#6B717A` | Unknown / pending |
 
-Each semantic colour also has a 12% tint for backgrounds (`--safe-bg`, …). **Colour never carries meaning alone:** every verdict pairs colour with an icon and a text label. Contrast of all text/background pairs is checked in CI with an automated contrast test.
+Each semantic colour also has a 12% tint for backgrounds (`--safe-bg`, …). **Colour never carries meaning alone:** every verdict pairs colour with an icon and a text label. All listed text colours reach at least 4.5:1 on their theme's background and surfaces (`--text-subtle` excepted, as noted); this is enforced in CI with an automated contrast test.
 
 ### 13.3 Typography
 
