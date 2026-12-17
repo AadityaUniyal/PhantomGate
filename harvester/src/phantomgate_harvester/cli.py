@@ -51,7 +51,8 @@ def print_report(a: Analysis, top: int) -> None:
         print(f"recurrence: {_pct(rr)} of (prompt, phantom) pairs appeared in more than one sample")
     if len(a.models) > 1:
         mpc = a.models_per_candidate()
-        print("candidates by number of models: " + ", ".join(f"{k} model{'s' if k > 1 else ''}: {v}" for k, v in mpc.items()))
+        spread = ", ".join(f"{k} model{'s' if k > 1 else ''}: {v}" for k, v in mpc.items())
+        print(f"candidates by number of models: {spread or 'none'}")
         same = sum(1 for c in a.phantoms.values() if a.same_prompt_models(c) > 1)
         print(f"produced by 2+ models for the same prompt: {same}")
     print()
