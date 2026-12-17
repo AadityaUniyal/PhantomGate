@@ -13,9 +13,17 @@ import urllib.error
 import urllib.request
 
 from . import USER_AGENT
+from .extract import normalize
 
 
-def payload(meta: dict, hits: list[dict], include_imports: bool) -> dict:
+def payload(meta: dict, hits: list[dict], include_imports: bool, claims: dict | None = None) -> dict:
+    """`claims` maps (ecosystem, normalized name) to claims.Claim; names without one stay 'unknown'."""
+    named = {(h["ecosystem"], h["name"]) for h in hits}
+    claim_rows = []
+    for eco, name in sorted(named):
+        cl = (claims or {}).get((eco, normalize(eco, name)))
+        if cl is not None:
+            claim_rows.append({"ecosystem": eco, "name": name, "status": cl.status})
     return {
         "run_key": meta["run_key"],
         "model": meta["model"],
@@ -27,6 +35,7 @@ def payload(meta: dict, hits: list[dict], include_imports: bool) -> dict:
         "finished_at": meta.get("finished_at"),
         "options": {**meta.get("options", {}), "evidence": "install+manifest" + ("+npm-imports" if include_imports else "")},
         "hits": hits,
+        "claims": claim_rows,
     }
 
 

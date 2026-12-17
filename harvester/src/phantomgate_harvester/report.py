@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from .extract import Mention, extract
+from .claims import BLOCKED, STATUSES, Claim
+from .extract import Mention, extract, normalize
 from .registry import npm_scope
 
 Key = tuple[str, str]
@@ -24,6 +25,10 @@ class Candidate:
     @property
     def strong(self) -> bool:
         return bool(self.kinds & {"install", "manifest"})
+
+    @property
+    def key(self) -> Key:
+        return (self.ecosystem, normalize(self.ecosystem, self.name))
 
     @property
     def scope(self) -> str:
@@ -58,6 +63,8 @@ class Analysis:
     unresolved: set[Key]
     hits: dict[str, list[dict]]  # run_key -> upload rows
     scopes: dict[str, bool | None] = field(default_factory=dict)  # npm scope -> held by someone?
+    claims: dict[Key, Claim] = field(default_factory=dict)  # who could register each name (claims.py)
+    pypi_similarity: str = "not checked"
 
     def scope_owned(self, c: Candidate) -> bool | None:
         """True when the candidate's npm scope is already held, so outsiders cannot publish it.
@@ -74,10 +81,27 @@ class Analysis:
             out["unknown" if owned is None else "owned" if owned else "unclaimed"] += 1
         return out
 
+    def claim(self, c: Candidate) -> Claim | None:
+        return self.claims.get(c.key)
+
+    def blocked(self, c: Candidate) -> bool:
+        """True when a registry rule stops outsiders from publishing this name."""
+        cl = self.claim(c)
+        return cl.blocked if cl else self.scope_owned(c) is True
+
+    def claim_summary(self) -> dict[str, int]:
+        out = dict.fromkeys(STATUSES, 0)
+        for c in self.phantoms.values():
+            cl = self.claim(c)
+            if cl:
+                out[cl.status] += 1
+        out["blocked"] = sum(out[s] for s in BLOCKED)
+        return out
+
     def ranked(self) -> list[Candidate]:
         """Most dangerous first: names an outsider could register, then cross-model and repeated ones."""
         return sorted(self.phantoms.values(), key=lambda c: (
-            self.scope_owned(c) is True, -self.same_prompt_models(c), -len(c.models),
+            self.blocked(c), -self.same_prompt_models(c), -len(c.models),
             -len(c.prompts), -c.responses, c.name))
 
     def repeat_rate(self) -> float | None:

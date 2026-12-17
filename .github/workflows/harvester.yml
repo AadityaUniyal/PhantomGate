@@ -2,9 +2,9 @@ name: harvester
 
 on:
   push:
-    paths: ["harvester/**", ".github/workflows/harvester.yml"]
+    paths: ["harvester/**", "cli/internal/registry/pypi_stdlib.txt", ".github/workflows/harvester.yml"]
   pull_request:
-    paths: ["harvester/**", ".github/workflows/harvester.yml"]
+    paths: ["harvester/**", "cli/internal/registry/pypi_stdlib.txt", ".github/workflows/harvester.yml"]
 
 permissions:
   contents: read
