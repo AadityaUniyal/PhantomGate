@@ -295,3 +295,263 @@ Every verdict records the `engine_version` that produced it, so changes to scori
 | 10–12 | v1 | Sandbox, proxy, MCP server, signed verdicts, adversarial evaluation |
 
 Each milestone ends with a tagged release and a short changelog entry.
+
+---
+
+## 7. System architecture
+
+### 7.1 Overview
+
+```mermaid
+flowchart TB
+    subgraph Edge["Where installs happen"]
+        CLI["phantomgate CLI (Go)<br/>check · scan · proxy · mcp"]
+        CACHE[("Local verdict cache<br/>SQLite")]
+        GHA["GitHub Action"]
+        AGENT["AI coding agent"]
+        CLI --- CACHE
+        GHA --> CLI
+        AGENT -- MCP --> CLI
+    end
+
+    subgraph Platform["Supabase (free tier)"]
+        PG[("Postgres<br/>packages · verdicts · phantoms<br/>alerts · jobs")]
+        RPC["PostgREST + RPC<br/>RLS-protected"]
+        RT["Realtime<br/>alerts channel"]
+        AUTH["Auth (v1)"]
+        PG --- RPC
+        PG --- RT
+    end
+
+    subgraph Workers["Workers (Python)"]
+        HARV["Harvester<br/>Ollama · local models"]
+        WATCH["Watcher<br/>PyPI · npm"]
+        STATIC["Static analyzer"]
+        SBX["Sandbox runner<br/>isolated host only"]
+    end
+
+    WEB["Web app (Next.js on Vercel)"]
+
+    CLI -- "k-anonymous prefix lookup" --> RPC
+    WEB --> RPC
+    WEB -- subscribe --> RT
+    HARV --> PG
+    WATCH --> PG
+    STATIC -- "claim_jobs (SKIP LOCKED)" --> PG
+    SBX -- "claim_jobs" --> PG
+    WATCH -. "PyPI / npm APIs" .-> REG[(Public registries)]
+    STATIC -. download artifacts .-> REG
+```
+
+**Design principle:** the expensive, risky work (LLM harvesting, downloading and executing untrusted packages) happens in workers; the hot path (a developer checking a package) is a single indexed lookup plus a local cache.
+
+### 7.2 Components
+
+| Component | Language | Responsibility | Runs on |
+|---|---|---|---|
+| CLI / proxy / MCP | Go | Name normalization, manifest parsing, policy evaluation, lookups, local cache, install proxy, MCP server | Developer machine, CI |
+| Harvester | Python | Prompt runs, name extraction, recurrence statistics | Local machine with Ollama |
+| Watcher | Python | Watchlist polling, new-package feed, alert creation | GitHub Actions (scheduled) |
+| Static analyzer | Python | Artifact download and parsing — never executes code | GitHub Actions or local |
+| Sandbox runner | Python + container runtime | Executes installs under isolation, records behaviour | Dedicated isolated Linux host/VM only |
+| Database + API | SQL | Storage, RLS, RPC functions, job queue, Realtime | Supabase |
+| Web | TypeScript | Landing, reports, feed, benchmark, dashboard | Vercel |
+
+**Why Go for the client:** a single static binary for Windows, macOS and Linux, fast startup (important for a pre-install hook), and a strong standard library for HTTP proxies. **Why Python for workers:** package-format tooling, parsing, and the ML/LLM ecosystem.
+
+### 7.3 Key flows
+
+**Check (hot path)**
+
+```mermaid
+sequenceDiagram
+    participant U as Developer
+    participant C as CLI
+    participant L as Local cache
+    participant S as Supabase RPC
+    participant R as Registry
+    U->>C: phantomgate check pypi:foo-bar
+    C->>C: normalize → "foo-bar", h = sha256("pypi:foo-bar")
+    C->>L: get(h)
+    alt fresh hit
+        L-->>C: verdict
+    else miss
+        C->>S: lookup_verdicts_by_prefix(pypi, h[0:5])
+        S-->>C: all verdicts whose hash starts with prefix
+        C->>C: match h locally · verify signature (v1)
+        opt not found
+            C->>R: GET package metadata
+            C->>C: metadata signals → provisional verdict
+        end
+        C->>L: put(h, verdict, ttl)
+    end
+    C-->>U: verdict + reasons
+```
+
+**Harvest → watch → analyse → alert**
+
+```mermaid
+flowchart LR
+    H[Harvester run] -->|unresolved names| PH[(phantom_names<br/>status: unregistered)]
+    PH --> W{Watcher:<br/>name registered?}
+    W -- no --> PH
+    W -- yes --> PK[(packages)]
+    PK --> J1[[job: static]]
+    J1 --> SIG[(signals)]
+    SIG --> D{suspicious?}
+    D -- yes --> J2[[job: sandbox]] --> SBX[(sandbox_reports)] --> V
+    D -- no --> V[(verdicts)]
+    V --> A[(alerts)] -->|Realtime| UI[Dashboard feed]
+```
+
+### 7.4 Job queue
+
+Postgres is the queue — no extra infrastructure. Workers call `claim_jobs(worker, kinds, n)`, which selects ready jobs with `FOR UPDATE SKIP LOCKED` so many workers can poll concurrently without double-processing. Failures retry with exponential backoff up to `max_attempts`, then land in `failed` for inspection. A `dedupe_key` prevents duplicate jobs for the same artifact, and a reaper re-queues jobs whose worker died mid-run.
+
+### 7.5 Technology and hosting decisions (all free)
+
+| Need | Choice | Why | Free-tier notes |
+|---|---|---|---|
+| Database, API, Realtime, Auth | **Supabase** | Postgres + auto-generated REST + RLS + Realtime in one place | 500 MB DB per project; free projects pause after a week of inactivity, so regular activity (or the scheduled watcher) keeps it awake |
+| Web hosting | **Vercel (Hobby)** | First-class Next.js support | Hobby is for non-commercial use — fits a student project |
+| Scheduled workers | **GitHub Actions** | Cron schedules, secrets, logs | Free for public repositories; scheduled workflows are disabled after 60 days without repository activity |
+| LLM harvesting | **Ollama + open models** | Local, reproducible, no API cost | Small coder models run on CPU; slower but adequate for batch runs |
+| Sandbox | **Docker with gVisor (runsc)** on an isolated Linux VM | Syscall-level isolation beyond plain containers | Never on the main development machine or on GitHub-hosted runners |
+| Client distribution | **GitHub Releases** + `go install` | Zero cost | — |
+
+**Backend decision: Supabase, not AWS, as the core.** New AWS accounts (opened on or after 15 July 2025) get a credit-based Free plan that closes after six months or when credits run out. A project that should still be live when recruiters look at it in a year should not depend on that. **AWS credits are reserved for an optional, disposable sandbox VM** during evaluation runs, created and torn down by script.
+
+---
+
+## 8. Data model
+
+The full schema, with RLS policies and functions, lives in [`supabase/migrations`](../supabase/migrations). Summary:
+
+```mermaid
+erDiagram
+    packages ||--o{ package_versions : has
+    packages ||--o{ signals : has
+    packages ||--o{ verdicts : has
+    packages |o--|| verdicts : "current_verdict"
+    package_versions ||--o{ sandbox_reports : has
+    phantom_names |o--o| packages : "registered as"
+    harvest_runs ||--o{ harvest_hits : produces
+    phantom_names ||--o{ harvest_hits : "found in"
+    packages ||--o{ alerts : raises
+    projects ||--|| policies : has
+    projects ||--o{ scans : has
+    scans ||--o{ scan_items : contains
+```
+
+| Table | Purpose | Visibility |
+|---|---|---|
+| `packages` | One row per (ecosystem, normalized name); registry metadata; pointer to current verdict | Public read |
+| `package_versions` | Versions seen, artifact hashes, install-hook flag | Public read |
+| `signals` | Evidence items produced by analyzers | Public read |
+| `verdicts` | Append-only verdict history with engine version and signature | Public read |
+| `phantom_names` | Harvested hallucinations with recurrence stats | Public read **only once registered** |
+| `harvest_runs`, `harvest_hits` | Reproducibility metadata for harvesting | Public read (runs); hits restricted |
+| `sandbox_reports` | Behaviour captured during isolated installs | Public read |
+| `alerts` | Feed events; published over Realtime | Public read |
+| `analysis_jobs` | Work queue | Service role only |
+| `profiles`, `projects`, `policies`, `scans`, `scan_items` | User data (v1) | Owner only |
+
+Names are stored both as published and **normalized** (PEP 503 for PyPI: lowercase, runs of `-`, `_`, `.` collapsed to `-`; lowercase for npm), plus a SHA-256 of `ecosystem:normalized_name` for private lookups.
+
+---
+
+## 9. Interfaces: API, CLI, MCP
+
+### 9.1 Database API (Supabase)
+
+| Call | Who | Purpose |
+|---|---|---|
+| `rpc/lookup_verdicts_by_prefix(ecosystem, prefix)` | Anyone | k-anonymous verdict lookup; returns hashes + verdicts for a 5-hex-char prefix |
+| `GET /packages?ecosystem=eq.pypi&normalized_name=eq.…` | Anyone | Package report page (public names only) |
+| `GET /alerts?order=created_at.desc` + Realtime | Anyone | Live feed |
+| `rpc/claim_jobs`, `rpc/complete_job`, `rpc/fail_job` | Service role | Worker queue |
+
+### 9.2 CLI
+
+```text
+phantomgate check <eco>:<name>[@version]     Verdict for one package
+phantomgate scan [paths...]                  Scan manifests / lockfiles
+      --policy warn|block   --fail-on caution|block|phantom   --format table|json|sarif
+phantomgate proxy --listen 127.0.0.1:7878    Local install firewall (v1)
+phantomgate mcp                              MCP server over stdio (v1)
+phantomgate cache clear|stats
+```
+
+Exit codes: `0` allowed, `1` blocked by policy, `2` usage error, `3` service unreachable with fail-closed policy.
+
+### 9.3 MCP tool (v1)
+
+```json
+{
+  "name": "check_package",
+  "description": "Check whether a PyPI or npm package exists and is safe to install before adding it as a dependency.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "ecosystem": { "type": "string", "enum": ["pypi", "npm"] },
+      "name": { "type": "string" },
+      "version": { "type": "string" }
+    },
+    "required": ["ecosystem", "name"]
+  }
+}
+```
+
+Response: `{ level, score, reasons[], agent_instruction }`.
+
+---
+
+## 10. Security, privacy and threat model
+
+### 10.1 Assets
+
+Developer machines and CI secrets (what we protect); verdict integrity (what users trust); the Phantom Registry (could help attackers if leaked); user dependency lists (private).
+
+### 10.2 Threats and mitigations
+
+| # | Threat | Mitigation |
+|---|---|---|
+| T1 | Attacker registers a hallucinated name | Harvester predicts names; watcher alerts; `phantom_match` signal |
+| T2 | Attacker "ages" a package before weaponising it | `version_regression` signal: diff each new version against the previous one |
+| T3 | Payload delayed or hidden from sandboxes (time bombs, environment checks) | Static signals don't rely on execution; sandbox fakes common environment markers; documented as a known limit |
+| T4 | **Our dataset becomes a target list** | Unregistered phantoms are never public (RLS); shared only with registry security teams |
+| T5 | Leaking which private packages a user checks | k-anonymous lookups: only a 5-char hash prefix leaves the machine; scans stored only when signed in and opted in |
+| T6 | Tampering with verdicts (compromised API or network) | v1: verdicts signed with Ed25519; CLI ships the public key and rejects unsigned or invalid verdicts |
+| T7 | Poisoning via fake reports | Verdicts come only from analysis; user reports create *jobs*, never verdicts |
+| T8 | Sandbox escape | gVisor + no network + read-only rootfs + dropped capabilities + non-root + time/memory limits, on a disposable VM that holds no secrets |
+| T9 | Abuse of public API (scraping, DoS) | RLS-limited columns, row limits in RPCs, Supabase rate limits, cached responses |
+| T10 | Service outage blocks every install | Per-project `fail_mode`: `open` (warn and allow) by default, `closed` for strict environments; local cache serves recent verdicts |
+
+### 10.3 Handling malware responsibly
+
+Samples are downloaded only by workers, stored outside the repository (git-ignored paths), executed only in the sandbox VM, and deleted after analysis. Confirmed malicious packages are reported through the registry's official malware-reporting process.
+
+---
+
+## 11. Reliability and performance
+
+- **Hot path budget:** cache lookup (~1 ms) → one RPC (indexed on hash prefix) → local match. No joins over history: each package row points directly at its current verdict.
+- **Local cache:** SQLite with TTL by level (`safe` 24 h, `caution` 6 h, `block`/`phantom` 1 h) so new evidence propagates quickly where it matters.
+- **Graceful degradation:** registry or API unreachable → cached verdict → local metadata signals → policy `fail_mode`.
+- **Idempotent workers:** jobs keyed by `dedupe_key`; retries are safe; stale locks are reclaimed.
+- **Observability:** structured JSON logs from workers; job-queue depth, failure counts and detection delay shown on an internal status page.
+
+---
+
+## 12. Evaluation plan
+
+| Dataset | Contents | Use |
+|---|---|---|
+| **Negatives** | Top 10,000 PyPI and top 10,000 npm packages by downloads | False-positive rate |
+| **Known malicious** | Public research datasets of malicious packages (licence and access terms checked before use; samples never committed) | Recall |
+| **Phantoms** | Our harvested names, with recurrence statistics | Reproduce the repeatability finding; measure watcher coverage |
+| **Adversarial set** | Synthetic packages we build ourselves: aged packages, benign-then-malicious versions, payloads hidden behind environment checks — **inert payloads only** | Robustness against an attacker who knows our signals |
+
+**Metrics reported:** precision, recall and FPR per level; ROC curve for the score; detection delay; CLI and proxy latency percentiles; harvester statistics (unique phantoms, recurrence rate per model).
+
+**Rules:** fixed dataset versions, engine version recorded per run, results regenerated in CI from scripts, failures and misses discussed — not hidden.
