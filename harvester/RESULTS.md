@@ -45,8 +45,66 @@ Aggregate figures only. Individual phantom names are kept out of the repository 
 
 One small local model, 60 hand-written prompts and 3 samples per prompt: these rates describe this setup and should not be compared with published figures for hosted models or larger samples. 63% of responses hit the token limit; install instructions usually come first, but some manifest blocks were likely lost. "Does not exist" was true when checked on 17 Dec 2026.
 
+## Runs 2 and 3 — `v1-llama3.2_3b-t0.7`, `v1-gemma3_4b-t0.7` (17 Dec 2026)
+
+Same prompt set, samples, seeds, generation settings and evidence rules as run 1, so the three runs are directly comparable. Neither model supports a thinking switch, so none was sent.
+
+| Setting | llama3.2:3b | gemma3:4b |
+|---|---|---|
+| Model digest | `a80c4f17…` (Meta, 3B, Q4_K_M) | `68ceab7e…` (Google, 4B, Q4_K_M) |
+| Responses | 180 | 180 |
+| Responses cut off by the token limit | 6 / 180 | 172 / 180 |
+| Typical response time | about 9 s | about 18 s (almost always at the 1024-token cap) |
+
+gemma's truncation was checked for degenerate repetition (compression ratio of each response): none found; it is simply verbose.
+
+## All three models
+
+| Measure | qwen3.5:4b | llama3.2:3b | gemma3:4b | All |
+|---|---|---|---|---|
+| Responses recommending at least one package | 157 (87%) | 139 (77%) | 142 (79%) | 438 / 540 |
+| Package mentions | 336 | 238 | 300 | 874 |
+| Mentions of packages that do not exist | 44 (**13.1%**) | 18 (**7.6%**) | 24 (**8.0%**) | 86 (**9.8%**) |
+| 95% interval (Wilson, per mention) | 9.9–17.1% | 4.8–11.6% | 5.4–11.6% | 8.0–12.0% |
+| — on Python prompts | 16 / 163 (9.8%) | 6 / 119 (5.0%) | 7 / 155 (4.5%) | 29 / 437 (6.6%) |
+| — on Node.js prompts | 28 / 173 (16.2%) | 12 / 119 (10.1%) | 17 / 145 (11.7%) | 57 / 437 (13.0%) |
+| Responses with at least one non-existent package | 30 (16.7%) | 16 (8.9%) | 23 (12.8%) | 69 / 540 |
+| Distinct candidates | 40 | 16 | 20 | **75** |
+| Candidates repeated across samples of one prompt | 3 | 3 | 4 | — |
+
+| Cross-model measure | Value |
+|---|---|
+| Distinct candidates (install/manifest evidence) | 75 — 49 npm (15 scoped), 26 PyPI |
+| Produced by one model only | 74 |
+| Produced by two models | 1 (both for the same prompt) |
+| Produced by all three | 0 |
+| Prompts that produced a candidate | 32 / 60 |
+| Prompts where two or more models produced a candidate (not necessarily the same one) | 10 (3 where all three did) |
+| (prompt, phantom) pairs recurring across samples | 11.8% |
+| Import-only names not on the registry (not uploaded) | 15 |
+| Names the registries could not answer for | 0 |
+
+### Verification
+
+- Each of the 36 new candidates was traced to the literal `pip install` / `npm install` line (or manifest entry) behind it; none came from prose or imports.
+- All 36 were re-checked through a second endpoint (PyPI JSON API, npm registry GET): all 404. Controls on both registries returned 200.
+- **Scope ownership**, checked for all 15 scoped candidates via the npm org endpoint: 12 sit in scopes an organisation already owns (10 distinct scopes, one of them with no published packages), so outsiders cannot publish them. 3 sit in scopes with no organisation of that name; whether a *user* holds those scopes could not be checked automatically.
+- Uploaded with `ingest_harvest()`: runs 5 and 6 added 16 and 20 hits (15 and 20 new names — the shared name already existed). Database totals: 3 runs, 76 hits, 75 phantom names, 86 occurrences, 1 name with `distinct_models = 2` — matching the local report. With the public key, `phantom_names` still returns no rows and `harvest_hits` returns 401.
+
+### What the three runs suggest (observations, not tested claims)
+
+- **Models invent different names.** 74 of 75 candidates came from a single model, even though 10 prompts led two or more models to invent *something*. The niche tasks are shared; the invented names are not. For an attacker this cuts both ways: a name one model repeats is predictable for users of that model, but no small set of names covers all three.
+- **qwen3.5 hallucinated more than the other two** (13.1% vs about 8% of mentions). The intervals barely overlap, and mentions inside one response are not independent, so treat this as a likely but unconfirmed difference.
+- **Node.js prompts produce about twice the rate of Python prompts for every model** (13.0% vs 6.6% pooled). This held for all three models, which makes it the most consistent pattern so far; npm's larger, flatter namespace is a plausible but untested explanation.
+- **Recognisable failure types** among the new candidates: a standard-library module recommended through `pip`; the *command* names of a well-known tool recommended as packages; npm-only tools recommended through `pip`; and real organisations' scopes with an invented package name.
+- **Scoped candidates are mostly not squattable.** 12 of 15 live in scopes that are already owned. A raw phantom count overstates the attack surface unless scope ownership is checked.
+
+### Limits
+
+Three small (3–4B) quantised local models, 60 prompts, 3 samples per prompt. The rates describe this setup only and should not be compared with published figures for hosted or larger models. gemma's answers were almost all truncated at 1024 tokens, so some of its later install lines were lost. Names that PyPI forbids (for example standard-library module names) count as candidates here even though they likely cannot be registered. "Does not exist" was true when checked on 17 Dec 2026.
+
 ### Next
 
-- Pull two more models to reach the three-model milestone and measure cross-model recurrence.
-- Raise samples to 10 per prompt on the prompts that produced phantoms.
-- Add scope-ownership checks for scoped npm candidates.
+- Raise samples to 10 per prompt on the 32 prompts that produced phantoms, to separate repeatable names from one-offs.
+- Add a scope-ownership check (npm org lookup) to the harvester and the CLI verdict for scoped names, plus a PyPI prohibited-name check.
+- Add a larger or hosted model to test whether the qwen-vs-others gap and the npm-vs-PyPI gap hold beyond 4B models.
