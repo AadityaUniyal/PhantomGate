@@ -181,7 +181,7 @@ Builds the Phantom Registry by asking models the questions developers actually a
 5. Score each candidate by recurrence: occurrences, distinct prompts, distinct models.
 6. Store run metadata (model, digest, temperature, prompt-set version) for reproducibility.
 
-**Status (Dec 2026):** built in `harvester/` (see its README) — 60-prompt set `v1`, seeded and resumable runs, raw responses kept so extraction can be re-run, cached HEAD existence checks, and an idempotent service-role `ingest_harvest()` upload. Two deliberate departures from the workflow above: names are **not** taken from prose (too noisy — "pip install *it*"), and Python `import` names are weak evidence only, because module and distribution names differ. Three local models (qwen3.5:4b, llama3.2:3b, gemma3:4b) have been run on `v1`; figures are in `harvester/RESULTS.md`. Cross-model overlap turned out to be very low, and most scoped npm candidates sit in scopes an organisation already owns, so the watcher should rank names by recurrence. Scope ownership is now checked in both the harvester report and the CLI verdict (`metadata-v1`).
+**Status (Dec 2026):** built in `harvester/` (see its README) — 60-prompt set `v1`, seeded and resumable runs, raw responses kept so extraction can be re-run, cached HEAD existence checks, and an idempotent service-role `ingest_harvest()` upload. Two deliberate departures from the workflow above: names are **not** taken from prose (too noisy — "pip install *it*"), and Python `import` names are weak evidence only, because module and distribution names differ. Three local models (qwen3.5:4b, llama3.2:3b, gemma3:4b) have been run on `v1`; figures are in `harvester/RESULTS.md`. Cross-model overlap turned out to be very low, and most scoped npm candidates sit in scopes an organisation already owns, so the watcher should rank names by recurrence. The harvester and the CLI verdict (`metadata-v2`) now also check which names a registry would refuse to an outsider (held npm scope, PyPI standard-library name, a name too similar to an existing package): 14 of 75 candidates. Each name's result is stored in `phantom_names.claim_status`, and the service-role view `phantom_watchlist` lists the names the watcher should poll.
 
 ### F4 — Watchtower · `MVP`
 
@@ -263,6 +263,9 @@ An MCP tool, `check_package`, that coding agents call before adding a dependency
 | `sparse_metadata` | No repository link, no description, single new maintainer | ↑ weak |
 | `version_regression` | New version adds install hooks or network code absent before | ↑ strong |
 | `established` | Old, widely downloaded, many releases | ↓ strong |
+| `scope_owned` | Missing npm name in a scope someone already holds (only they can publish it) | ↓ |
+| `stdlib_name` | Missing PyPI name that PyPI refuses because it is a standard-library module | ↓ strong |
+| `too_similar` | Missing name the registry refuses because an existing package differs only by `.` `_` `-` | ↓ strong |
 
 ### 5.3 Scoring
 
