@@ -4,7 +4,7 @@
 
 **An install-time firewall that stops AI coding agents from pulling in packages that don't exist — or shouldn't.**
 
-`Status: design phase` · `Ecosystems: PyPI, npm` · [Design document](docs/DESIGN.md)
+`Status: building the MVP` · `Ecosystems: PyPI, npm` · [Design document](docs/DESIGN.md)
 
 </div>
 
@@ -36,7 +36,7 @@ Existing open-source checkers mostly ask *"does this package exist?"* That check
 - **Builders of autonomous coding agents** who need a policy layer agents cannot skip.
 - **Security researchers** who want an open dataset of hallucinated package names and a reproducible benchmark.
 
-## Planned usage
+## Usage
 
 ```bash
 # Check one package before installing it
@@ -52,7 +52,17 @@ phantomgate proxy --policy block
 phantomgate mcp
 ```
 
-*These commands describe the design target; they are not implemented yet.*
+`check` and `scan` work today (see [cli/README.md](cli/README.md)); `proxy` and `mcp` are planned for v1.
+
+## Status
+
+| Part | State |
+|---|---|
+| CLI `check` / `scan` | Working: explainable verdicts from registry metadata, scope and naming rules, local cache |
+| Harvester | Working: 3 local models, 75 invented names; results in [harvester/RESULTS.md](harvester/RESULTS.md) |
+| Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes once the repository secrets are set |
+| Database | Supabase schema, row-level security, upload and watch functions |
+| Static analyzer, GitHub Action, web app, benchmark | Not started |
 
 ## Architecture at a glance
 
@@ -77,16 +87,18 @@ flowchart LR
 
 See [docs/DESIGN.md](docs/DESIGN.md) for the full product, system and interface design.
 
-## Repository layout (planned)
+## Repository layout
 
 ```
-cli/        Go — CLI, install proxy, MCP server, local verdict cache
-workers/    Python — harvester, registry watcher, static analyzer, sandbox runner
-web/        Next.js — landing page, package reports, live threat feed, dashboard
+cli/        Go — CLI (check, scan); later the install proxy and MCP server
+harvester/  Python — runs coding prompts through local models, finds invented names
+watcher/    Python — polls the registries for watched names, raises alerts
 supabase/   Postgres schema, RLS policies, migrations
-bench/      Evaluation harness and dataset manifests (no malware is committed)
+scripts/    Data generators (PyPI standard-library name list)
 docs/       Design and research documents
 ```
+
+Planned: `web/` (Next.js dashboard), a static analyzer worker, and `bench/` (evaluation harness; no malware is committed).
 
 ## Responsible use
 

@@ -195,6 +195,8 @@ Detects when a phantom name gets registered.
 
 *npm's replication API changed in 2025; the watcher uses per-name lookups for npm and treats bulk feeds as an optional adapter.*
 
+**Status (Dec 2026):** built in `watcher/`. A GitHub Actions schedule runs it every 30 minutes over `phantom_watchlist` (names an outsider could register: claim status `open` or `unknown`) with direct lookups: the PyPI simple index, which answers even for a project with no files, and the npm registry document. `record_watch()` does step 3 in one transaction and only for names still `unregistered`, so a retried run never alerts twice. It also adds a `phantom_match` signal and a provisional `caution` verdict (engine `watchtower-v1`, score 69) that the CLI's service lookup returns until static analysis replaces it. Each run is logged in the public `watch_runs` table, which holds counts only. Not yet done: the PyPI new-packages feed (step 2), and the static job it queues has no worker yet. Because the repository's Actions logs are public, the watcher prints counts and newly registered names only.
+
 ### F5 — Static Analyzer · `MVP`
 
 Cheap, safe analysis that never executes package code.
