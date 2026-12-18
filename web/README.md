@@ -28,7 +28,9 @@ npm run build && npm start
 
 ## Deploy
 
-The site runs on Vercel (project `phantomgate`, root directory `web`, Node 22). The repository root has a `.vercelignore` that uploads only `web/`, so harvester output and the other components never reach the build machine. To deploy by hand, from the repository root:
+The site runs on Vercel (project `phantomgate`, root directory `web`, Node 22). The repository root has a `.vercelignore` that uploads only `web/`, so harvester output and the other components never reach the build machine.
+
+Every push to `main` deploys to production automatically, and every other branch or pull request gets a preview deployment (previews need a Vercel login; production is public). To deploy by hand instead, from the repository root:
 
 ```bash
 vercel deploy --prod
