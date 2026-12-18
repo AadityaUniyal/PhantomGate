@@ -94,6 +94,7 @@ func TestGitHubFormat(t *testing.T) {
 
 // Below the --fail-on level a finding is a warning, not an error.
 func TestGitHubWarningBelowPolicy(t *testing.T) {
+	t.Setenv("GITHUB_WORKSPACE", "") // CI sets it; paths here are already workspace-relative
 	it := scanItem{
 		checkResult: checkResult{Ref: "npm:x", Verdict: verdict.Result{Level: verdict.LevelCaution, Score: 40}},
 		DeclaredIn:  "web/package.json:7",

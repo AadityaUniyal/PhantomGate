@@ -13,7 +13,7 @@ inputs:
     description: Directory to run the scan from, relative to the repository root.
     default: "."
   fail-on:
-    description: Lowest verdict that fails the check: caution, block (also fails on phantom) or phantom.
+    description: "Lowest verdict that fails the check: caution, block (also fails on phantom) or phantom."
     default: block
   new-only:
     description: On pull requests, check only the dependencies the pull request adds. Set to "false" to check every dependency.
