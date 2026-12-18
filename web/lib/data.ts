@@ -108,3 +108,14 @@ export async function getVerdicts(refs: { ecosystem: Ecosystem; normalized: stri
     return undefined;
   }
 }
+
+export type WatchRun = { started_at: string; finished_at: string; checked: number; registered: number; errors: number };
+
+/** The watcher's latest runs, newest first. Null if the service is down. */
+export async function getWatchHistory(limit = 96): Promise<WatchRun[] | null> {
+  try {
+    return await rest<WatchRun[]>("rpc/public_watch_history", { method: "POST", body: JSON.stringify({ p_limit: limit }), revalidate: 60 });
+  } catch {
+    return null;
+  }
+}

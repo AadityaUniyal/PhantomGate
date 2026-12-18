@@ -1,14 +1,13 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SearchBox } from "@/components/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { REPO_URL } from "@/lib/config";
-import { NAV, isActive } from "@/lib/nav";
+import { SITE_NAV as NAV, isActive } from "@/lib/nav";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -45,9 +44,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden lg:block">
-            <SearchBox />
-          </div>
           <a
             href={REPO_URL}
             className="hidden size-9 place-items-center rounded-md border border-border-strong text-muted transition-colors hover:text-text sm:grid"
@@ -57,6 +53,12 @@ export function SiteHeader() {
             <GitHubMark />
           </a>
           <ThemeToggle />
+          <Link
+            href="/dashboard"
+            className="hidden h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-[14px] font-medium text-bg sm:inline-flex"
+          >
+            Open app <ArrowRight size={14} aria-hidden="true" />
+          </Link>
           <button
             type="button"
             className="grid size-9 place-items-center rounded-md border border-border-strong text-muted hover:text-text md:hidden"
@@ -87,9 +89,9 @@ export function SiteHeader() {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 [&_form]:w-full [&_input]:w-full">
-              <SearchBox />
-            </div>
+            <Link href="/dashboard" className="mt-4 flex h-10 items-center justify-center gap-1.5 rounded-md bg-accent text-[14px] font-medium text-bg">
+              Open the app <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </nav>
         </div>
       )}
