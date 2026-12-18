@@ -82,8 +82,9 @@ On a pull request it checks only the dependencies the pull request adds (compare
 | Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes once the repository secrets are set |
 | Static analyzer | Built: reads PyPI and npm releases in memory and scores install-time behaviour; 0 of 40 popular packages blocked |
 | GitHub Action | Built: checks the dependencies a pull request adds, with annotations and a job summary; self-tested on Linux and Windows |
-| Database | Supabase schema, row-level security, upload, watch and analysis functions |
-| Web app, benchmark | Not started |
+| Web app | Built: landing page with live counts, live threat feed (Realtime), phantom registry and package reports; not deployed yet |
+| Database | Supabase schema, row-level security, upload, watch and analysis functions, public counts |
+| Benchmark | Not started |
 
 ## Architecture at a glance
 
@@ -115,12 +116,13 @@ cli/        Go — CLI (check, scan); later the install proxy and MCP server
 harvester/  Python — runs coding prompts through local models, finds invented names
 watcher/    Python — polls the registries for watched names, raises alerts
 analyzer/   Python — static analysis of registered releases (never executes them)
+web/        Next.js — public site: live feed, phantom registry, package reports
 supabase/   Postgres schema, RLS policies, migrations
 scripts/    Data generators (PyPI standard-library name list)
 docs/       Design and research documents
 ```
 
-Planned: `web/` (Next.js dashboard), the sandbox analyzer, and `bench/` (evaluation harness; no malware is committed).
+Planned: the sandbox analyzer, accounts for the web app, and `bench/` (evaluation harness; no malware is committed).
 
 ## Responsible use
 

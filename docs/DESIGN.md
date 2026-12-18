@@ -224,6 +224,8 @@ An MCP tool, `check_package`, that coding agents call before adding a dependency
 - **Public:** live threat feed, package report pages, registered-phantom registry, benchmark results.
 - **Signed-in (v1):** projects, scan history, policy editor, alert subscriptions.
 
+**Status (Dec 2026):** the public read-only part is built in `web/` (Next.js 16, Tailwind 4): `/`, `/feed` (Realtime), `/phantoms` and `/p/[ecosystem]/[...name]`, reading Supabase with the publishable key only. Live counts come from `public_stats()`, which returns totals and never a name. A package that was never analysed gets a live existence check against its registry, not a verdict. Not built yet: `/check`, the command palette, the animated hero, `/benchmark` and `/docs`. Not deployed yet.
+
 ### Feature map
 
 | Feature | MVP | v1 | Later |
@@ -623,7 +625,7 @@ Dark theme is the default (developers live in dark editors); light theme is full
 | `--safe` | `#3FB68B` | `#17774F` | Safe |
 | `--caution` | `#E5A43B` | `#8F5D00` | Caution |
 | `--block` | `#F0524F` | `#C9302C` | Block |
-| `--unknown` | `#7C838C` | `#6B717A` | Unknown / pending |
+| `--unknown` | `#7C838C` | `#696F78` | Unknown / pending (light was `#6B717A`, 4.47:1 on `--surface-2`; the contrast test caught it) |
 
 Each semantic colour also has a 12% tint for backgrounds (`--safe-bg`, …). **Colour never carries meaning alone:** every verdict pairs colour with an icon and a text label. All listed text colours reach at least 4.5:1 on their theme's background and surfaces (`--text-subtle` excepted, as noted); this is enforced in CI with an automated contrast test.
 
