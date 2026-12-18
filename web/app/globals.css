@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* Design tokens (docs/DESIGN.md §13). Dark is the default; tests/contrast.test.mjs checks
+   that every text colour reaches 4.5:1 on the background and both surfaces. */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #08090b;
+  --surface-1: #0e1013;
+  --surface-2: #14171b;
+  --border: #1f2329;
+  --border-strong: #2b3038;
+  --text: #e8eaed;
+  --text-muted: #9ba1a9;
+  --text-subtle: #6b717a;
+  --accent: #8b85ff;
+  --phantom: #8b85ff;
+  --safe: #3fb68b;
+  --caution: #e5a43b;
+  --block: #f0524f;
+  --unknown: #7c838c;
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbfbfa;
+  --surface-1: #ffffff;
+  --surface-2: #f3f4f5;
+  --border: #e6e7e9;
+  --border-strong: #d3d5d9;
+  --text: #0e1013;
+  --text-muted: #5a6069;
+  --text-subtle: #8a9099;
+  --accent: #5b55d6;
+  --phantom: #5b55d6;
+  --safe: #17774f;
+  --caution: #8f5d00;
+  --block: #c9302c;
+  --unknown: #696f78; /* DESIGN.md had #6B717A: 4.47:1 on surface-2, below AA */
+  --highlight: none;
+}
+
+:root {
+  --safe-bg: color-mix(in srgb, var(--safe) 12%, transparent);
+  --caution-bg: color-mix(in srgb, var(--caution) 12%, transparent);
+  --block-bg: color-mix(in srgb, var(--block) 12%, transparent);
+  --phantom-bg: color-mix(in srgb, var(--phantom) 12%, transparent);
+  --unknown-bg: color-mix(in srgb, var(--unknown) 12%, transparent);
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-phantom: var(--phantom);
+  --color-safe: var(--safe);
+  --color-caution: var(--caution);
+  --color-block: var(--block);
+  --color-unknown: var(--unknown);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-size: 16px;
+  line-height: 26px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--highlight);
+}
+
+/* The faint dot grid behind the hero, and nowhere else. */
+.dot-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* The only looping animation in the product: the live indicator. */
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.arrive {
+  animation: arrive var(--dur-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 120ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
+  .live-dot {
+    animation: none;
+  }
+}

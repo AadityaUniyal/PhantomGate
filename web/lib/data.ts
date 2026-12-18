@@ -1,0 +1,89 @@
+import "server-only";
+import { SUPABASE_KEY, SUPABASE_URL } from "./config";
+import type { Ecosystem } from "./names";
+import type { Alert, PackageReport, Phantom, PublicStats } from "./types";
+
+// Reads go through Supabase's REST API with the publishable key, so the site sees exactly
+// what row-level security lets any visitor see. Responses are cached for a short time.
+
+class DataError extends Error {}
+
+async function rest<T>(path: string, init: { revalidate: number; method?: string; body?: string }): Promise<T> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: init.method ?? "GET",
+    body: init.body,
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    next: { revalidate: init.revalidate },
+  });
+  if (!res.ok) throw new DataError(`Supabase ${res.status} for ${path.split("?")[0]}`);
+  return (await res.json()) as T;
+}
+
+export async function getStats(): Promise<PublicStats | null> {
+  try {
+    return await rest<PublicStats>("rpc/public_stats", { method: "POST", body: "{}", revalidate: 60 });
+  } catch {
+    return null;
+  }
+}
+
+const ALERT_SELECT = "id,severity,kind,title,details,created_at,package:packages(ecosystem,name)";
+
+export async function getAlerts(limit = 50): Promise<Alert[] | null> {
+  try {
+    return await rest<Alert[]>(`alerts?select=${ALERT_SELECT}&order=created_at.desc&limit=${limit}`, { revalidate: 30 });
+  } catch {
+    return null;
+  }
+}
+
+export async function getRegisteredPhantoms(): Promise<Phantom[] | null> {
+  // Row-level security returns only names that have been registered on a registry.
+  const select = "ecosystem,name,status,occurrences,distinct_models,distinct_prompts,first_harvested_at,registered_detected_at";
+  try {
+    return await rest<Phantom[]>(`phantom_names?select=${select}&order=registered_detected_at.desc`, { revalidate: 60 });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPackage(eco: Ecosystem, normalized: string): Promise<PackageReport | null | undefined> {
+  const q = `ecosystem=eq.${eco}&normalized_name=eq.${encodeURIComponent(normalized)}`;
+  try {
+    const rows = await rest<PackageReport[]>(
+      `packages?${q}&select=*,` +
+        "verdict:verdicts!packages_current_verdict_fk(level,score,reasons,engine_version,created_at)," +
+        "signals:signals!signals_package_id_fkey(kind,weight,evidence,engine_version,detected_at)," +
+        "versions:package_versions(version,published_at,has_install_hooks,artifact_sha256)," +
+        "history:verdicts!verdicts_package_id_fkey(level,score,engine_version,created_at)," +
+        "phantom:phantom_names(occurrences,distinct_models,distinct_prompts,first_harvested_at,registered_detected_at)",
+      { revalidate: 60 },
+    );
+    return rows[0] ?? null;
+  } catch {
+    return undefined; // the service could not be reached: say so, don't claim "unknown package"
+  }
+}
+
+export type RegistryLookup = { exists: boolean } | { error: true };
+
+/** Whether the name exists on its public registry right now. Existence only, no verdict. */
+export async function registryExists(eco: Ecosystem, name: string): Promise<RegistryLookup> {
+  const url =
+    eco === "pypi"
+      ? `https://pypi.org/simple/${encodeURIComponent(name)}/`
+      : `https://registry.npmjs.org/${name.startsWith("@") ? "@" + encodeURIComponent(name.slice(1)) : encodeURIComponent(name)}`;
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      headers: { "User-Agent": "phantomgate-web (+https://github.com/AadityaUniyal/PhantomGate)" },
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.status === 404) return { exists: false };
+    if (res.ok) return { exists: true };
+    return { error: true };
+  } catch {
+    return { error: true };
+  }
+}
