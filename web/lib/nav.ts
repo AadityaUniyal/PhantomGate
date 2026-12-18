@@ -3,6 +3,7 @@
 export type NavItem = { href: string; label: string; blurb: string };
 
 export const NAV: NavItem[] = [
+  { href: "/check", label: "Check", blurb: "Paste a manifest, see what's fake" },
   { href: "/feed", label: "Live feed", blurb: "Alerts as they happen" },
   { href: "/phantoms", label: "Registry", blurb: "Invented names someone registered" },
 ];

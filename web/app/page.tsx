@@ -53,7 +53,13 @@ export default async function Home() {
             </p>
             <div className="mt-8">
               <SearchBox large />
-              <p className="mt-2 text-[13px] text-muted">Look up any PyPI or npm package — no account needed.</p>
+              <p className="mt-2 text-[13px] text-muted">
+                Look up one package, or{" "}
+                <Link href="/check" className="text-accent hover:underline">
+                  check a whole requirements.txt or package.json
+                </Link>
+                .
+              </p>
             </div>
           </div>
           <HeroDemo />
@@ -212,7 +218,13 @@ export default async function Home() {
         <div className="panel dot-grid flex flex-col items-start gap-6 p-8 sm:p-10 lg:flex-row lg:items-center">
           <div className="flex-1">
             <h2 className="text-[28px] font-semibold leading-9">Got a name from an AI? Check it before you install it.</h2>
-            <p className="mt-2 text-muted">It takes a second and needs no account.</p>
+            <p className="mt-2 text-muted">
+              It takes a second and needs no account. Got a whole file?{" "}
+              <Link href="/check" className="text-accent hover:underline">
+                Check all of it
+              </Link>
+              .
+            </p>
           </div>
           <div className="w-full lg:w-auto lg:min-w-[420px]">
             <SearchBox large />
