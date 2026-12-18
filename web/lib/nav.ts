@@ -1,0 +1,13 @@
+// One list drives the header, the mobile menu and the footer, so they never disagree.
+
+export type NavItem = { href: string; label: string; blurb: string };
+
+export const NAV: NavItem[] = [
+  { href: "/feed", label: "Live feed", blurb: "Alerts as they happen" },
+  { href: "/phantoms", label: "Registry", blurb: "Invented names someone registered" },
+];
+
+/** True when `href` is the current section (a section owns its sub-paths). */
+export function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(href + "/");
+}
