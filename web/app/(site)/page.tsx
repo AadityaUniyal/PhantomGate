@@ -3,7 +3,8 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { AlertRow } from "@/components/alerts";
 import { HeroDemo } from "@/components/hero-demo";
 import { SearchBox } from "@/components/search-box";
-import { AttackChain, Chapter, Figure } from "@/components/story";
+import { ScrollStory } from "@/components/scroll-story";
+import { Chapter, Figure } from "@/components/story";
 import { EmptyState, LiveIndicator, ServiceDown, Stat, Terminal, Time } from "@/components/ui";
 import { REPO_URL } from "@/lib/config";
 import { getAlerts, getStats } from "@/lib/data";
@@ -126,7 +127,7 @@ export default async function Home() {
         title="An invented name is an empty house with the door open."
         lede="The attack needs no exploit and no stolen password: only patience and a registry account. PhantomGate puts a check under every link of the chain."
       >
-        <AttackChain />
+        <ScrollStory />
       </Chapter>
 
       {/* 03 — the proof */}
