@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { AlertRow } from "@/components/alerts";
 import { HeroDemo } from "@/components/hero-demo";
 import { SearchBox } from "@/components/search-box";
+import { ModelChart } from "@/components/model-chart";
 import { ProductTour } from "@/components/product-tour";
 import { ScrollStory } from "@/components/scroll-story";
 import { Chapter, Figure } from "@/components/story";
@@ -110,6 +111,9 @@ export default async function Home() {
             label="came from one model only"
             note="Models share the niche tasks, not the names"
           />
+        </div>
+        <div className="mt-10">
+          <ModelChart />
         </div>
         <p className="mt-8 max-w-2xl text-[13px] leading-5 text-muted">
           Three 3–4B quantised models, 3 samples per prompt, checked on 17 Dec 2026. These rates describe that setup only and

@@ -3,6 +3,7 @@ import { ServiceDown, Time } from "@/components/ui";
 import { REPO_URL } from "@/lib/config";
 import { getStats } from "@/lib/data";
 import { number } from "@/lib/format";
+import { MODELS } from "@/lib/research";
 
 export const metadata: Metadata = {
   title: "Research",
@@ -15,11 +16,6 @@ const RESULTS_URL = `${REPO_URL}/blob/main/harvester/RESULTS.md`;
 const ANALYZER_URL = `${REPO_URL}/blob/main/analyzer/README.md`;
 
 // harvester/RESULTS.md, 17–18 Dec 2026. Fixed study figures, not live data.
-const MODELS = [
-  { model: "qwen3.5:4b", mentions: 336, missing: 44, rate: "13.1%", ci: "9.9–17.1%", python: "9.8%", node: "16.2%", names: 40 },
-  { model: "llama3.2:3b", mentions: 238, missing: 18, rate: "7.6%", ci: "4.8–11.6%", python: "5.0%", node: "10.1%", names: 16 },
-  { model: "gemma3:4b", mentions: 300, missing: 24, rate: "8.0%", ci: "5.4–11.6%", python: "4.5%", node: "11.7%", names: 20 },
-];
 const ALL = { mentions: 874, missing: 86, rate: "9.8%", ci: "8.0–12.0%", python: "6.6%", node: "13.0%", names: 75 };
 
 const QUESTIONS = [
