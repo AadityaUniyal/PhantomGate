@@ -1,0 +1,50 @@
+name: watcher
+
+on:
+  push:
+    paths: ["watcher/**", ".github/workflows/watcher.yml"]
+  pull_request:
+    paths: ["watcher/**", ".github/workflows/watcher.yml"]
+  schedule:
+    - cron: "17,47 * * * *"   # every 30 minutes, off the busy top of the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: watcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m compileall -q src
+      - run: PYTHONPATH=src python -m unittest discover -s tests -v
+
+  watch:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: phantom-watcher
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: watcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # Logs of this public repository are public: the watcher prints counts and newly
+      # registered names only, never the private watchlist.
+      - run: PYTHONPATH=src python -m phantomgate_watcher
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
