@@ -12,6 +12,7 @@ PhantomGate's database: Postgres 17 on Supabase (project **PhantomGate**, region
 | `20261217000300_harvest_ingest.sql` | `harvest_runs.run_key`, and the service-role-only `ingest_harvest()` upload that replaces a re-uploaded run and recomputes recurrence |
 | `20261218000000_claim_status.sql` | `phantom_names.claim_status` (could an outsider register the name?), `ingest_harvest()` claims, and the service-role view `phantom_watchlist` |
 | `20261218000100_watchtower.sql` | `record_watch()` for the watcher (promotes registered phantoms: package, signal, provisional verdict, static job, critical alert), `phantom_names.watch_checked_at`, public `watch_runs` log |
+| `20261218000200_static_analysis.sql` | `record_analysis()` for the static analyzer (version row, signals, verdict, `verdict_block` alert, completes the job); job-queue functions restricted to `service_role` |
 
 All are applied to the hosted project. To apply to a new project, run them in order — with the Supabase CLI (`supabase db push`), the Supabase MCP server's `apply_migration`, or the dashboard SQL editor.
 
