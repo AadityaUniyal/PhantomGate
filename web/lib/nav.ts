@@ -5,7 +5,7 @@ export type NavItem = { href: string; label: string; blurb: string };
 /** The marketing site: the story and the reading material. */
 export const SITE_NAV: NavItem[] = [
   { href: "/#slip", label: "Story", blurb: "Why invented packages are dangerous" },
-  { href: "/#use", label: "Product", blurb: "What PhantomGate does, tab by tab" },
+  { href: "/#tour", label: "Product", blurb: "What PhantomGate does, tab by tab" },
   { href: "/research", label: "Research", blurb: "What we measured, and the limits" },
   { href: "/docs", label: "Docs", blurb: "CLI, GitHub Action, verdicts" },
 ];

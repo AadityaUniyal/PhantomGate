@@ -3,9 +3,10 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { AlertRow } from "@/components/alerts";
 import { HeroDemo } from "@/components/hero-demo";
 import { SearchBox } from "@/components/search-box";
+import { ProductTour } from "@/components/product-tour";
 import { ScrollStory } from "@/components/scroll-story";
 import { Chapter, Figure } from "@/components/story";
-import { EmptyState, LiveIndicator, ServiceDown, Stat, Terminal, Time } from "@/components/ui";
+import { EmptyState, LiveIndicator, ServiceDown, Stat, Time } from "@/components/ui";
 import { REPO_URL } from "@/lib/config";
 import { getAlerts, getStats } from "@/lib/data";
 import { number, percent } from "@/lib/format";
@@ -30,7 +31,7 @@ const CHAPTERS = [
   { id: "slip", label: "The slip" },
   { id: "trap", label: "The trap" },
   { id: "proof", label: "The proof" },
-  { id: "use", label: "Your move" },
+  { id: "tour", label: "Your move" },
 ];
 
 export default async function Home() {
@@ -180,38 +181,13 @@ export default async function Home() {
 
       {/* 04 — your move */}
       <Chapter
-        id="use"
+        id="tour"
         n="04"
         kicker="Your move"
         title="Put the gate where installs happen."
-        lede="Check a name before you paste it, gate installs in your terminal, and fail pull requests that add a dependency that should not exist."
+        lede="Check a name before you paste it, gate installs in your terminal, fail pull requests that add a dependency that should not exist, and watch it all live."
       >
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div>
-            <h3 className="mb-3 text-[15px] font-semibold">In your terminal</h3>
-            <Terminal title="terminal">
-              <span className="text-muted"># build from source (Go 1.24+)</span>{"\n"}
-              <span className="text-muted">$ </span>git clone https://github.com/AadityaUniyal/PhantomGate{"\n"}
-              <span className="text-muted">$ </span>cd PhantomGate/cli && go build -o bin/ ./cmd/phantomgate{"\n\n"}
-              <span className="text-muted">$ </span>./bin/phantomgate check pypi:requests npm:@types/node{"\n"}
-              <span className="text-muted">$ </span>./bin/phantomgate scan ../requirements.txt
-            </Terminal>
-          </div>
-          <div>
-            <h3 className="mb-3 text-[15px] font-semibold">On every pull request</h3>
-            <Terminal title=".github/workflows/dependencies.yml">
-              on: pull_request{"\n"}
-              permissions:{"\n"}
-              {"  "}contents: read{"\n"}
-              jobs:{"\n"}
-              {"  "}phantomgate:{"\n"}
-              {"    "}runs-on: ubuntu-latest{"\n"}
-              {"    "}steps:{"\n"}
-              {"      "}- uses: actions/checkout@v4{"\n"}
-              {"      "}- uses: AadityaUniyal/PhantomGate@<span className="text-accent">&lt;commit-sha&gt;</span>
-            </Terminal>
-          </div>
-        </div>
+        <ProductTour />
       </Chapter>
 
       {/* Epilogue */}
