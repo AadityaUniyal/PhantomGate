@@ -7,12 +7,24 @@
 import { getVerdicts, registryExists } from "@/lib/data";
 import { MAX_PACKAGES } from "@/lib/manifest";
 import { isEcosystem, isValidName, normalize, type Ecosystem } from "@/lib/names";
+import { clientIp, createLimiter, limitHeaders } from "@/lib/rate-limit";
 import type { CheckResult } from "@/lib/types";
 
 const MAX_BODY_BYTES = 32 * 1024;
 const REGISTRY_CONCURRENCY = 8;
 
+// Each check can fan out to 50 registry lookups, so the limits protect PyPI and npm as much as us.
+// Per caller: 20 checks a minute is far above what a person pasting manifests needs.
+// Per instance: a ceiling on everyone together, in case many addresses are used at once.
+const perClient = createLimiter({ limit: 20, windowMs: 60_000 });
+const perInstance = createLimiter({ limit: 300, windowMs: 60_000, maxKeys: 1 });
+
 export async function POST(request: Request) {
+  const client = perClient.hit(clientIp(request.headers));
+  if (!client.ok) return tooMany(client);
+  const instance = perInstance.hit("all");
+  if (!instance.ok) return tooMany(instance);
+
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return error(413, "Request too large");
 
@@ -48,7 +60,15 @@ export async function POST(request: Request) {
 
   return Response.json(
     { results, service: stored === undefined ? "unavailable" : "ok" },
-    { headers: { "Cache-Control": "no-store" } },
+    { headers: { "Cache-Control": "no-store", ...limitHeaders(client) } },
+  );
+}
+
+function tooMany(r: ReturnType<typeof perClient.hit>) {
+  const seconds = Math.max(1, Math.ceil(r.resetMs / 1000));
+  return Response.json(
+    { error: `Too many checks. Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`, retryAfter: seconds },
+    { status: 429, headers: { "Cache-Control": "no-store", ...limitHeaders(r) } },
   );
 }
 

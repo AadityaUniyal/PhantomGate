@@ -14,7 +14,7 @@ Live: **https://phantomgate.vercel.app**
 | `/research` | Method, per-model rates, which invented names are squattable, analyzer false positives, limits | fixed study figures, `rpc/public_stats` |
 | `/docs` | CLI commands and flags, verdicts, the private lookup, what `scan` reads, the GitHub Action | static |
 
-`POST /api/check` takes `{ packages: [{ ecosystem, name }] }` (at most 50) and returns, per package, the stored verdict or `exists` / `missing` / `error` from the registry. It stores nothing. The parser behind it (`lib/manifest.ts`) is covered by `tests/manifest.test.mjs`.
+`POST /api/check` takes `{ packages: [{ ecosystem, name }] }` (at most 50) and returns, per package, the stored verdict or `exists` / `missing` / `error` from the registry. It stores nothing. It is rate-limited to 20 checks a minute per IP address and 300 a minute per server instance, answering `429` with `Retry-After` and `RateLimit-*` headers (`lib/rate-limit.ts`, tested in `tests/rate-limit.test.mjs`). Those counters live in each instance's memory, so they are a per-instance guard, not a global quota. The parser behind it (`lib/manifest.ts`) is covered by `tests/manifest.test.mjs`.
 
 A package PhantomGate has not analysed gets a live existence check against PyPI or npm (no verdict) and the CLI command for a full check. The site never says whether an unregistered name is on the watchlist; the database does not let it know.
 
