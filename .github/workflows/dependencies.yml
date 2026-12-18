@@ -1,0 +1,19 @@
+name: dependencies
+
+# PhantomGate checks its own pull requests: any dependency a pull request adds to these
+# manifests is looked up before it can be merged.
+on:
+  pull_request:
+    paths: ["**/pyproject.toml", "**/requirements*.txt", "**/package.json", "**/package-lock.json", ".github/workflows/dependencies.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  phantomgate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          paths: harvester watcher analyzer
