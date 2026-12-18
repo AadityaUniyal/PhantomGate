@@ -1,0 +1,110 @@
+# PhantomGate static analyzer
+
+Looks inside a PyPI or npm release for code patterns that malicious packages use (DESIGN.md, F5).
+When the watcher sees an AI-invented name get registered, it queues a `static` job; this worker
+picks the job up, analyses the release, and replaces the watcher's provisional verdict.
+
+## Safety model
+
+The analyzer handles packages that may be malicious, so it never runs them:
+
+- Archives are downloaded **into memory** from `files.pythonhosted.org` or `registry.npmjs.org`
+  only, capped at 50 MB, and checked against the digest the registry publishes (PyPI sha256,
+  npm sha512 integrity).
+- Members are **read as bytes, never extracted**, so path traversal, absolute paths and links
+  have nowhere to write. They are reported as anomalies instead.
+- Hard limits stop hostile archives: 20,000 members, 256 MB total declared size (checked before
+  reading, which stops decompression bombs), 2 MB read per file, and zip members with extreme
+  compression ratios are skipped and flagged.
+- Nothing is installed, imported or executed, and no sample is ever saved or committed.
+
+## What it looks for
+
+Where code runs matters more than what it contains. An SSH library may mention `~/.ssh`; a
+postinstall script that does is a credential stealer. So every finding records whether it is in
+**install-time code**:
+
+- **npm:** the `preinstall`, `install` and `postinstall` scripts, from the registry manifest npm
+  actually uses, and the package files those scripts run.
+- **PyPI:** `setup.py` when the release has no wheel (pip then runs it), and `.pth` files, which
+  Python runs at every interpreter start once installed.
+
+| Signal | Pattern | Weight anywhere / install-time |
+|---|---|---|
+| `install_hook` | an install script exists, or a setup.py runs because there is no wheel | 15 / 15 |
+| `pth_exec` | a `.pth` file with an `import` line | 30 / 30 |
+| `obfuscated_exec` | `exec`/`eval` of decoded or decompressed data | 25 / **45** |
+| `encoded_blob` | a 400+ character base64/hex string next to decode-and-run code | 10 / 20 |
+| `obfuscated_js` | machine-obfuscated JavaScript (`_0x…` identifiers) | – / 30 |
+| `credential_access` | SSH keys, cloud credentials, `.npmrc`/`.pypirc`, browser profile stores | 5 / **40** |
+| `exfil_endpoint` | Discord/Telegram webhooks, paste sites, tunnels, interaction-capture hosts | 20 / **45** |
+| `env_harvest` | dumping all environment variables | 10 / **35** |
+| `raw_ip_url` | a URL with a bare IP address | 5 / 20 |
+| `network_at_install`, `shell_at_install` | network calls or shell commands | – / 20, 10 |
+| `archive_anomaly` | traversal paths, links, special files, unreadable archive | 15 |
+
+**Verdict (`static-v1`):** weights add up to at most 100.
+
+- `block` (score at least 85) requires a *decisive* pattern **in install-time code**: credential
+  access, an exfiltration endpoint, decode-and-run, an environment dump, or obfuscated JavaScript.
+- Everything else is capped at 69 (`caution` from 30, `safe` below), because these patterns
+  alone also appear in legitimate packages.
+- A registered phantom name never drops below `caution` 69, even with clean code: the name is
+  the warning, and the next version can change.
+
+## Measured so far
+
+**False positives: 40 popular legitimate packages** (20 npm, 20 PyPI, latest versions on
+18 Dec 2026). Several were picked because they are hard cases: binary downloaders, SSH/AWS
+clients, and packages that ship `.pth` files.
+
+| Result | Count | Packages |
+|---|---|---|
+| `block` | **0 / 40** | – (95% Wilson upper bound: 8.8%) |
+| `caution` | 5 | esbuild (install script downloads a binary and spawns a process), coverage, setuptools and pywin32 (`.pth` startup hooks), core-js (postinstall script, plus a pastebin link in a code comment) |
+| `safe` | 35 | react, lodash, express, chalk, commander, axios, typescript, webpack, sharp, bcrypt, node-gyp, puppeteer, husky, electron, sqlite3, dotenv, ws, jsonwebtoken, requests, django, flask, boto3, paramiko, cryptography, pyyaml, pytest, keyring, virtualenv, urllib3, click, pydantic, sqlalchemy, httpx, rich, awscli |
+
+The five `caution` results describe real install-time behaviour, so they are accurate, but
+they would be noise for users. Today only registered phantom names are analysed, so these
+verdicts do not reach anyone.
+
+This first run found two pattern bugs, both fixed and covered by tests:
+
+- `requestbin` matched inside `apiRequestBinary` (typescript).
+- `interact.sh` matched inside `interact.ShowInteractiveWindow` (pywin32).
+
+It also found that awscli took 289 s because it ships about 70 MB of JSON API models. Large data
+JSON is now skipped (code that loads it is still scanned), which brought it to 36 s.
+
+**Detection: not measured on real malware yet.** The tests use inert synthetic samples
+(credential-stealing postinstall script, base64 `exec` in `setup.py`, `.pth` environment dump),
+which show the rules work as designed but say nothing about recall. Real recall needs a labelled
+set of known-malicious releases (the benchmark milestone). Those samples must stay encrypted at
+rest, be read only by this code path, and never be committed.
+
+## Usage
+
+```bash
+cd analyzer
+PYTHONPATH=src python -m phantomgate_analyzer analyze npm:left-pad        # one release, no database
+PYTHONPATH=src python -m phantomgate_analyzer analyze pypi:six@1.17.0 --json
+PYTHONPATH=src python -m phantomgate_analyzer work                       # process queued jobs
+PYTHONPATH=src python -m unittest discover -s tests
+```
+
+`analyze` exits with 3 on `block`. `work` needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+On GitHub Actions it runs every 30 minutes (`.github/workflows/analyzer.yml`, ten minutes after the
+watcher) with the same repository secrets as the watcher.
+
+`record_analysis()` stores everything in one transaction: version row, signals, verdict, and a
+critical `verdict_block` alert for `block`. It also completes the job. A failed job goes back to
+the queue with exponential backoff (`fail_job`) and fails for good after 5 attempts.
+
+## Limits
+
+- Pattern matching, not program analysis: string building, encryption or a second-stage
+  download can hide a payload from every rule here. The sandbox (DESIGN.md F6) is the answer.
+- Only the newest release is analysed when a job names no version.
+- For PyPI, one sdist and one wheel are read (a pure-Python wheel when there is one); other
+  platform wheels may differ.
+- Patterns are English/ASCII-centric and tuned on 40 packages; expect new false positives.

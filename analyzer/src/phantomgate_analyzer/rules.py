@@ -1,0 +1,277 @@
+"""Static rules: patterns in package files that malicious packages use and benign ones rarely do.
+
+Where code runs matters more than what it contains. A credential path inside an SSH library
+is normal; the same path inside an npm postinstall script is how credential stealers work.
+So each finding records whether it sits in *install-time* code, which runs on
+`pip install` / `npm install` without the user ever importing the package:
+
+  npm:  preinstall / install / postinstall scripts, and the files those scripts run
+  PyPI: setup.py when the release has no wheel (pip then runs it), and *.pth files,
+        which Python executes at every interpreter start once installed
+
+Evidence snippets are short and single-line so reports stay readable and never carry a
+whole payload.
+"""
+
+from __future__ import annotations
+
+import json
+import posixpath
+import re
+import shlex
+from dataclasses import dataclass, field
+
+from .archive import Listing, iter_text
+
+NPM_HOOKS = ("preinstall", "install", "postinstall")
+MAX_DATA_JSON = 256 << 10
+
+
+@dataclass
+class Finding:
+    signal: str
+    message: str
+    file: str = ""
+    line: int = 0
+    evidence: str = ""
+    install_time: bool = False
+
+    def as_dict(self) -> dict:
+        return {k: v for k, v in vars(self).items() if v not in ("", 0, False) or k == "signal"}
+
+
+@dataclass
+class Context:
+    ecosystem: str
+    has_wheel: bool = True            # PyPI: does the analysed release ship a wheel?
+    install_files: set[str] = field(default_factory=set)
+    hooks: dict[str, str] = field(default_factory=dict)  # npm hook -> command
+
+
+# --- patterns -------------------------------------------------------------------------
+
+CREDENTIAL_PATHS = re.compile(
+    r"""(\.ssh[\\/]+(id_[a-z0-9]+|authorized_keys)|\.aws[\\/]+credentials|\.npmrc|\.pypirc|\.git-credentials"""
+    r"""|\.docker[\\/]+config\.json|\.kube[\\/]+config|wallet\.dat|\.config[\\/]+gcloud|keychain-db"""
+    # the same paths built from parts: join(home, ".ssh", "id_rsa")
+    r"""|['"`]\.ssh['"`]\s*,\s*['"`]id_|['"`]\.aws['"`]\s*,\s*['"`]credentials"""
+    # browser profiles: only as part of a browser path, never the bare words
+    r"""|(Chrome|Chromium|Edge|BraveSoftware|Opera|discord)[\w \\/.-]{0,60}[\\/](Login Data|Cookies|Local State|Local Storage))""")
+
+# Whole host names only: "apiRequestBinary" or "interact.ShowWindow" must not match.
+EXFIL_HOSTS = re.compile(
+    r"""(?<![\w-])(discord(app)?\.com/api/webhooks|api\.telegram\.org/bot|pastebin\.com|transfer\.sh"""
+    r"""|ngrok(-free)?\.(io|app)|webhook\.site|requestbin\.(net|com)|pipedream\.net|interact\.sh"""
+    r"""|oast\.(fun|me|pro|live|site|online)|burpcollaborator\.net|canarytokens\.(com|org))(?![\w-])""", re.I)
+RAW_IP_URL = re.compile(r"""https?://(\d{1,3}\.){3}\d{1,3}(:\d+)?""")
+
+NETWORK = re.compile(
+    r"""(\burllib\.request|\brequests\.(get|post)|\bhttp\.client|\bsocket\.socket|\burlopen\(|\bfetch\(|\bhttps?\.(get|request)\("""
+    r"""|\baxios\b|\bcurl\s|\bwget\s|Invoke-WebRequest|\bnet\.connect|\bdns\.resolve)""")
+
+SHELL = re.compile(
+    r"""(\bsubprocess\.(run|call|Popen|check_output|check_call)|\bos\.(system|popen|exec[lv]p?e?)\("""
+    r"""|\bchild_process\b|\bexecSync\(|\bspawnSync?\(|\bexec\(\s*['"`]|\bpowershell\b)""")
+
+OBFUSCATED_EXEC = re.compile(
+    r"""(\b(exec|eval|compile)\s*\(\s*(base64\.|codecs\.|zlib\.|marshal\.|bytes\.fromhex|__import__\(|b?['"]\\x)"""
+    r"""|\bmarshal\.loads\(|\beval\s*\(\s*(atob|Buffer\.from|unescape|String\.fromCharCode)"""
+    r"""|new\s+Function\s*\(\s*(atob|Buffer\.from|unescape)|\bFunction\s*\(\s*atob)""")
+
+ENV_HARVEST = re.compile(
+    r"""(\bdict\(\s*os\.environ\s*\)|\bos\.environ\.copy\(\)|json\.dumps\(\s*(dict\()?\s*os\.environ|JSON\.stringify\(\s*process\.env\s*\))""")
+
+# Literal keywords each pattern needs. Python's re has no literal-prefix skip for patterns that
+# start with alternatives, so on large files (awscli ships 119 MB of JSON) a plain substring
+# check first is ~50x faster. Lower-case needles are matched against the lower-cased text.
+NEEDLES: dict[str, tuple[tuple[str, ...], bool]] = {   # pattern name -> (needles, case-insensitive)
+    "OBFUSCATED_EXEC": (("exec", "eval", "compile", "marshal", "function"), True),
+    "CREDENTIAL_PATHS": ((".ssh", ".aws", ".npmrc", ".pypirc", ".git-credentials", ".docker", ".kube", "wallet.dat",
+                          "gcloud", "keychain-db", "login data", "cookies", "local state", "local storage"), True),
+    "EXFIL_HOSTS": (("discord", "telegram", "pastebin", "transfer.sh", "ngrok", "webhook.site", "requestbin",
+                     "pipedream", "interact.sh", "oast.", "burpcollaborator", "canarytokens"), True),
+    "RAW_IP_URL": (("http",), False),
+    "ENV_HARVEST": (("environ", "process.env"), False),
+    "NETWORK": (("urllib", "requests.", "http", "socket", "urlopen", "fetch(", "axios", "curl", "wget",
+                 "invoke-webrequest", "net.connect", "dns.resolve"), True),
+    "SHELL": (("subprocess", "os.", "child_process", "execsync", "spawn", "exec(", "powershell"), True),
+}
+
+
+def may_match(name: str, text: str, lower: str) -> bool:
+    needles, ci = NEEDLES.get(name, ((), False))
+    hay = lower if ci else text
+    return not needles or any(n in hay for n in needles)
+
+
+LONG_BLOB = re.compile(r"""['"]([A-Za-z0-9+/]{400,}={0,2}|[0-9a-fA-F]{400,})['"]""")
+OBFUSCATOR_IDS = re.compile(r"""\b_0x[0-9a-f]{4,6}\b""")
+
+
+PATTERN_NAMES = {id(globals()[n]): n for n in NEEDLES}
+
+
+def snippet(text: str, start: int) -> tuple[int, str]:
+    line_no = text.count("\n", 0, start) + 1
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", start)
+    line = text[line_start: line_end if line_end != -1 else len(text)].strip()
+    col = start - line_start
+    if len(line) > 160:
+        line = line[max(0, col - 60): col + 100]
+    return line_no, line.replace("\t", " ")[:160]
+
+
+# --- install-time detection -----------------------------------------------------------
+
+def npm_hooks(listing: Listing) -> dict[str, str]:
+    pkg = next((m for m in listing.members if m.path == "package.json"), None)
+    if pkg is None:
+        return {}
+    try:
+        scripts = json.loads(pkg.data.decode("utf-8", errors="replace")).get("scripts") or {}
+    except (ValueError, AttributeError):
+        return {}
+    return {h: str(scripts[h]) for h in NPM_HOOKS if isinstance(scripts, dict) and str(scripts.get(h, "")).strip()}
+
+
+def files_run_by(command: str, names: set[str]) -> set[str]:
+    """Package files a hook command runs: `node scripts/post.js && sh x.sh` -> both paths."""
+    out = set()
+    try:
+        words = shlex.split(command, posix=True)
+    except ValueError:
+        words = command.split()
+    for w in words:
+        w = posixpath.normpath(w.strip("'\";&|()"))
+        for cand in (w, w + ".js", w + "/index.js"):
+            if cand in names:
+                out.add(cand)
+    return out
+
+
+def context_for(ecosystem: str, listing: Listing, has_wheel: bool = True) -> Context:
+    ctx = Context(ecosystem, has_wheel=has_wheel)
+    names = set(listing.names)
+    if ecosystem == "npm":
+        ctx.hooks = npm_hooks(listing)
+        for cmd in ctx.hooks.values():
+            ctx.install_files |= files_run_by(cmd, names)
+    else:
+        if not has_wheel:
+            ctx.install_files |= {n for n in names if n == "setup.py"}
+        ctx.install_files |= {n for n in names if n.endswith(".pth")}
+    return ctx
+
+
+# --- rules ----------------------------------------------------------------------------
+
+def scan(listing: Listing, ctx: Context) -> list[Finding]:
+    out: list[Finding] = []
+
+    for hook, cmd in ctx.hooks.items():
+        out.append(Finding("install_hook", f"npm runs the `{hook}` script during installation.",
+                           "package.json", 0, f"{hook}: {cmd}"[:160], True))
+    if ctx.ecosystem == "pypi" and not ctx.has_wheel and "setup.py" in listing.names:
+        out.append(Finding("install_hook", "No wheel for this release, so pip runs setup.py during installation.",
+                           "setup.py", 0, "", True))
+
+    for m, text in iter_text(listing):
+        it = m.path in ctx.install_files
+        if not it and m.path.endswith(".json") and posixpath.basename(m.path) != "package.json" \
+                and m.size > MAX_DATA_JSON:
+            continue  # large data files (API models, fixtures) cannot run; the code loading them is scanned
+        lower = text.lower()
+
+        if m.path.endswith(".pth"):
+            for match in re.finditer(r"^\s*import\s", text, re.M):
+                ln, ev = snippet(text, match.start())
+                out.append(Finding("pth_exec", "A .pth file with an import line: Python runs it at every startup "
+                                   "once the package is installed.", m.path, ln, ev, True))
+                break
+
+        def first(rx: re.Pattern, signal: str, message: str, only_install: bool = False) -> None:
+            if only_install and not it:
+                return
+            if not may_match(PATTERN_NAMES[id(rx)], text, lower):
+                return
+            match = rx.search(text)
+            if match:
+                ln, ev = snippet(text, match.start())
+                out.append(Finding(signal, message, m.path, ln, ev, it))
+
+        first(OBFUSCATED_EXEC, "obfuscated_exec", "Executes code that is decoded or decompressed at run time.")
+        first(CREDENTIAL_PATHS, "credential_access", "Refers to a credential or browser-profile location.")
+        first(EXFIL_HOSTS, "exfil_endpoint", "Contacts a service often used to receive stolen data "
+                                             "(webhook, paste or tunnelling site).")
+        first(RAW_IP_URL, "raw_ip_url", "Contains a URL with a bare IP address instead of a host name.")
+        first(ENV_HARVEST, "env_harvest", "Collects every environment variable (tokens and keys usually live there).")
+        first(NETWORK, "network_at_install", "Makes network requests from install-time code.", only_install=True)
+        first(SHELL, "shell_at_install", "Runs shell commands from install-time code.", only_install=True)
+
+        blob = LONG_BLOB.search(text) if (it or may_match("OBFUSCATED_EXEC", text, lower)) else None
+        if blob and (it or OBFUSCATED_EXEC.search(text)):
+            ln, _ = snippet(text, blob.start())
+            out.append(Finding("encoded_blob", f"A {len(blob.group(1))}-character encoded string next to code "
+                               "that decodes and runs data.", m.path, ln, blob.group(1)[:40] + "...", it))
+        if it and "_0x" in text and len(OBFUSCATOR_IDS.findall(text)) >= 30:
+            out.append(Finding("obfuscated_js", "Install-time code is machine-obfuscated (_0x… identifiers).",
+                               m.path, 0, "", True))
+
+    for a in listing.anomalies:
+        out.append(Finding("archive_anomaly", "The archive contains an entry a normal package does not need.",
+                           "", 0, a[:160], False))
+    return out
+
+
+# --- scoring --------------------------------------------------------------------------
+
+# (weight anywhere, weight in install-time code)
+WEIGHTS = {
+    "install_hook": (15, 15),
+    "pth_exec": (30, 30),
+    "obfuscated_exec": (25, 45),
+    "encoded_blob": (10, 20),
+    "obfuscated_js": (25, 30),
+    "credential_access": (5, 40),
+    "exfil_endpoint": (20, 45),
+    "raw_ip_url": (5, 20),
+    "env_harvest": (10, 35),
+    "network_at_install": (0, 20),
+    "shell_at_install": (0, 10),
+    "archive_anomaly": (15, 15),
+}
+# Install-time code that does any of these is treated as malicious.
+DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js"}
+
+SAFE_BELOW, BLOCK_AT = 30, 70
+
+
+def weight(f: Finding) -> int:
+    anywhere, install = WEIGHTS.get(f.signal, (0, 0))
+    return install if f.install_time else anywhere
+
+
+def score(findings: list[Finding]) -> tuple[str, float, list[dict]]:
+    """Level, score and reasons. `block` needs decisive evidence in install-time code;
+    everything else is capped below the block threshold, because static patterns alone also
+    match some legitimate packages."""
+    per_signal: dict[tuple[str, bool], Finding] = {}
+    for f in findings:
+        per_signal.setdefault((f.signal, f.install_time), f)  # count each pattern once per place
+    decisive = any(f.install_time and f.signal in DECISIVE for f in per_signal.values())
+    total = min(100, sum(weight(f) for f in per_signal.values()))
+    if decisive:
+        total = max(total, 85)
+        level = "block"
+    else:
+        total = min(total, BLOCK_AT - 1)
+        level = "safe" if total < SAFE_BELOW else "caution"
+    reasons = [
+        {"signal": f.signal, "weight": weight(f), "message": f.message,
+         **({"file": f.file} if f.file else {}), **({"line": f.line} if f.line else {}),
+         **({"evidence": f.evidence} if f.evidence else {}),
+         **({"install_time": True} if f.install_time else {})}
+        for f in sorted(per_signal.values(), key=lambda f: -weight(f))
+    ]
+    return level, float(total), reasons

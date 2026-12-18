@@ -1,0 +1,53 @@
+name: analyzer
+
+on:
+  push:
+    paths: ["analyzer/**", ".github/workflows/analyzer.yml"]
+  pull_request:
+    paths: ["analyzer/**", ".github/workflows/analyzer.yml"]
+  schedule:
+    - cron: "27,57 * * * *"   # ten minutes after each watcher run
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    defaults:
+      run:
+        working-directory: analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m compileall -q src
+      - run: PYTHONPATH=src python -m unittest discover -s tests -v
+
+  work:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: phantom-analyzer
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # Static analysis only reads archives in memory; package code is never installed or run.
+      # Jobs exist only for registered (public) package names, so the log may name them.
+      - run: PYTHONPATH=src python -m phantomgate_analyzer work
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
