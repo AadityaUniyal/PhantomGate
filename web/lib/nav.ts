@@ -7,6 +7,7 @@ export const NAV: NavItem[] = [
   { href: "/feed", label: "Live feed", blurb: "Alerts as they happen" },
   { href: "/phantoms", label: "Registry", blurb: "Invented names someone registered" },
   { href: "/research", label: "Research", blurb: "What we measured, and the limits" },
+  { href: "/docs", label: "Docs", blurb: "CLI, GitHub Action, verdicts" },
 ];
 
 /** True when `href` is the current section (a section owns its sub-paths). */
