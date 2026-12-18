@@ -13,6 +13,7 @@ PhantomGate's database: Postgres 17 on Supabase (project **PhantomGate**, region
 | `20261218000000_claim_status.sql` | `phantom_names.claim_status` (could an outsider register the name?), `ingest_harvest()` claims, and the service-role view `phantom_watchlist` |
 | `20261218000100_watchtower.sql` | `record_watch()` for the watcher (promotes registered phantoms: package, signal, provisional verdict, static job, critical alert), `phantom_names.watch_checked_at`, public `watch_runs` log |
 | `20261218000200_static_analysis.sql` | `record_analysis()` for the static analyzer (version row, signals, verdict, `verdict_block` alert, completes the job); job-queue functions restricted to `service_role` |
+| `20261218000300_public_stats.sql` | `public_stats()` for the website: aggregate counts only (harvest, phantom totals by ecosystem and claim status, watcher, analysis, alerts). It is `SECURITY DEFINER` and callable by `anon` on purpose, so the Supabase linter's warning about it is expected; it never returns a phantom name |
 
 All are applied to the hosted project. To apply to a new project, run them in order — with the Supabase CLI (`supabase db push`), the Supabase MCP server's `apply_migration`, or the dashboard SQL editor.
 
