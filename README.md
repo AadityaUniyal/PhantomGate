@@ -4,7 +4,7 @@
 
 **An install-time firewall that stops AI coding agents from pulling in packages that don't exist — or shouldn't.**
 
-`Status: building the MVP` · `Ecosystems: PyPI, npm` · [Design document](docs/DESIGN.md)
+`Status: building the MVP` · `Ecosystems: PyPI, npm` · [Live site](https://phantomgate.vercel.app) · [Design document](docs/DESIGN.md)
 
 </div>
 
@@ -82,7 +82,7 @@ On a pull request it checks only the dependencies the pull request adds (compare
 | Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes once the repository secrets are set |
 | Static analyzer | Built: reads PyPI and npm releases in memory and scores install-time behaviour; 0 of 40 popular packages blocked |
 | GitHub Action | Built: checks the dependencies a pull request adds, with annotations and a job summary; self-tested on Linux and Windows |
-| Web app | Built: landing page with live counts, live threat feed (Realtime), phantom registry and package reports; not deployed yet |
+| Web app | Built: landing page with live counts, live threat feed (Realtime), phantom registry and package reports; live at [phantomgate.vercel.app](https://phantomgate.vercel.app) |
 | Database | Supabase schema, row-level security, upload, watch and analysis functions, public counts |
 | Benchmark | Not started |
 

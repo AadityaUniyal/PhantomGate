@@ -2,6 +2,8 @@
 
 The public site (DESIGN.md F9, read-only MVP): a landing page with live counts, the live threat feed, the phantom registry and package report pages. Next.js 16 (App Router) with Tailwind CSS 4, reading Supabase with the **publishable** key, so it can only show what row-level security lets any visitor see.
 
+Live: **https://phantomgate.vercel.app**
+
 | Route | What it shows | Data |
 |---|---|---|
 | `/` | Problem, measured numbers, how it works, latest alerts, CLI and Action usage | `rpc/public_stats`, `alerts` |
@@ -23,6 +25,16 @@ npm run build && npm start
 ```
 
 `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` override the project defaults in `lib/config.ts`. No secret is needed or used.
+
+## Deploy
+
+The site runs on Vercel (project `phantomgate`, root directory `web`, Node 22). The repository root has a `.vercelignore` that uploads only `web/`, so harvester output and the other components never reach the build machine. To deploy by hand, from the repository root:
+
+```bash
+vercel deploy --prod
+```
+
+No environment variable is required; the publishable Supabase key in `lib/config.ts` is public by design.
 
 ## Design
 

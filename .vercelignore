@@ -1,0 +1,8 @@
+# Vercel uploads only the web app. Everything else in the repository
+# (harvester output, analyzer, CLI, secrets) stays off the build machine.
+/*
+!/web
+/web/node_modules
+/web/.next
+/web/.vercel
+/web/.env*
