@@ -6,10 +6,15 @@ Live: **https://phantomgate.vercel.app**
 
 | Route | What it shows | Data |
 |---|---|---|
-| `/` | Problem, measured numbers, how it works, latest alerts, CLI and Action usage | `rpc/public_stats`, `alerts` |
+| `/` | The story in four chapters: the slip (models invent names), the trap and the gate (the attack chain and where PhantomGate breaks it), the proof (live counts and alerts), your move (CLI and Action) | `rpc/public_stats`, `alerts` |
+| `/check` | Paste a requirements.txt, package.json, install commands or `pypi:`/`npm:` names; every package gets its verdict or a live existence check | `POST /api/check` |
 | `/feed` | Every alert, filterable, updated live over Supabase Realtime | `alerts` + Realtime |
 | `/phantoms` | Invented names that have since been **registered**, plus aggregate counts | `phantom_names` (RLS: registered only), `rpc/public_stats` |
 | `/p/[ecosystem]/[...name]` | Verdict, risk meter, reasons, evidence, timeline, versions | `packages` with verdicts, signals, versions |
+| `/research` | Method, per-model rates, which invented names are squattable, analyzer false positives, limits | fixed study figures, `rpc/public_stats` |
+| `/docs` | CLI commands and flags, verdicts, the private lookup, what `scan` reads, the GitHub Action | static |
+
+`POST /api/check` takes `{ packages: [{ ecosystem, name }] }` (at most 50) and returns, per package, the stored verdict or `exists` / `missing` / `error` from the registry. It stores nothing. The parser behind it (`lib/manifest.ts`) is covered by `tests/manifest.test.mjs`.
 
 A package PhantomGate has not analysed gets a live existence check against PyPI or npm (no verdict) and the CLI command for a full check. The site never says whether an unregistered name is on the watchlist; the database does not let it know.
 
@@ -19,7 +24,7 @@ A package PhantomGate has not analysed gets a live existence check against PyPI 
 cd web
 npm ci
 npm run dev        # http://localhost:3000
-npm test           # name parsing and WCAG contrast of the colour tokens
+npm test           # name and manifest parsing, WCAG contrast of the colour tokens
 npm run typecheck
 npm run build && npm start
 ```
@@ -46,4 +51,4 @@ Pages are rendered on the server and cached for 30–60 seconds; the feed then u
 
 ## Not built yet
 
-`/check` with an in-browser verdict, the command palette, the animated terminal hero, `/benchmark` (no measured benchmark yet), `/docs`, and accounts (v1).
+The command palette, the animated terminal hero, `/benchmark` (no measured malware benchmark yet), and accounts (v1). `/check` checks existence and stored verdicts only; metadata scoring stays in the CLI.
