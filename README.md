@@ -61,8 +61,9 @@ phantomgate mcp
 | CLI `check` / `scan` | Working: explainable verdicts from registry metadata, scope and naming rules, local cache |
 | Harvester | Working: 3 local models, 75 invented names; results in [harvester/RESULTS.md](harvester/RESULTS.md) |
 | Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes once the repository secrets are set |
-| Database | Supabase schema, row-level security, upload and watch functions |
-| Static analyzer, GitHub Action, web app, benchmark | Not started |
+| Static analyzer | Built: reads PyPI and npm releases in memory and scores install-time behaviour; 0 of 40 popular packages blocked |
+| Database | Supabase schema, row-level security, upload, watch and analysis functions |
+| GitHub Action, web app, benchmark | Not started |
 
 ## Architecture at a glance
 
@@ -93,12 +94,13 @@ See [docs/DESIGN.md](docs/DESIGN.md) for the full product, system and interface 
 cli/        Go — CLI (check, scan); later the install proxy and MCP server
 harvester/  Python — runs coding prompts through local models, finds invented names
 watcher/    Python — polls the registries for watched names, raises alerts
+analyzer/   Python — static analysis of registered releases (never executes them)
 supabase/   Postgres schema, RLS policies, migrations
 scripts/    Data generators (PyPI standard-library name list)
 docs/       Design and research documents
 ```
 
-Planned: `web/` (Next.js dashboard), a static analyzer worker, and `bench/` (evaluation harness; no malware is committed).
+Planned: `web/` (Next.js dashboard), the sandbox analyzer, and `bench/` (evaluation harness; no malware is committed).
 
 ## Responsible use
 
