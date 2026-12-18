@@ -195,7 +195,7 @@ Detects when a phantom name gets registered.
 
 *npm's replication API changed in 2025; the watcher uses per-name lookups for npm and treats bulk feeds as an optional adapter.*
 
-**Status (Dec 2026):** built in `watcher/`. A GitHub Actions schedule runs it every 30 minutes over `phantom_watchlist` (names an outsider could register: claim status `open` or `unknown`) with direct lookups: the PyPI simple index, which answers even for a project with no files, and the npm registry document. `record_watch()` does step 3 in one transaction and only for names still `unregistered`, so a retried run never alerts twice. It also adds a `phantom_match` signal and a provisional `caution` verdict (engine `watchtower-v1`, score 69) that the CLI's service lookup returns until static analysis replaces it. Each run is logged in the public `watch_runs` table, which holds counts only. Not yet done: the PyPI new-packages feed (step 2). The static job it queues is handled by the analyzer (F5). Because the repository's Actions logs are public, the watcher prints counts and newly registered names only.
+**Status (Dec 2026):** built in `watcher/`, and runs every 30 minutes as a Supabase Edge Function (`supabase/functions/watch`, a TypeScript port) called by pg_cron, after GitHub's cron fired only 3 of about 48 expected runs in a day. It works over `phantom_watchlist` (names an outsider could register: claim status `open` or `unknown`) with direct lookups: the PyPI simple index, which answers even for a project with no files, and the npm registry document. `record_watch()` does step 3 in one transaction and only for names still `unregistered`, so a retried run never alerts twice. It also adds a `phantom_match` signal and a provisional `caution` verdict (engine `watchtower-v1`, score 69) that the CLI's service lookup returns until static analysis replaces it. Each run is logged in the public `watch_runs` table, which holds counts only. Not yet done: the PyPI new-packages feed (step 2). The static job it queues is handled by the analyzer (F5). Because the repository's Actions logs are public, the watcher prints counts and newly registered names only; the Edge Function follows the same rule.
 
 ### F5 — Static Analyzer · `MVP`
 
@@ -364,7 +364,7 @@ flowchart TB
 |---|---|---|---|
 | CLI / proxy / MCP | Go | Name normalization, manifest parsing, policy evaluation, lookups, local cache, install proxy, MCP server | Developer machine, CI |
 | Harvester | Python | Prompt runs, name extraction, recurrence statistics | Local machine with Ollama |
-| Watcher | Python | Watchlist polling, new-package feed, alert creation | GitHub Actions (scheduled) |
+| Watcher | Python, TypeScript port | Watchlist polling, new-package feed, alert creation | Supabase Edge Function on pg_cron; GitHub Actions by hand |
 | Static analyzer | Python | Artifact download and parsing — never executes code | GitHub Actions or local |
 | Sandbox runner | Python + container runtime | Executes installs under isolation, records behaviour | Dedicated isolated Linux host/VM only |
 | Database + API | SQL | Storage, RLS, RPC functions, job queue, Realtime | Supabase |

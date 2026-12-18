@@ -79,7 +79,7 @@ On a pull request it checks only the dependencies the pull request adds (compare
 |---|---|
 | CLI `check` / `scan` | Working: explainable verdicts from registry metadata, scope and naming rules, local cache |
 | Harvester | Working: 3 local models, 75 invented names; results in [harvester/RESULTS.md](harvester/RESULTS.md) |
-| Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes once the repository secrets are set |
+| Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes as a Supabase Edge Function scheduled by pg_cron |
 | Static analyzer | Built: reads PyPI and npm releases in memory and scores install-time behaviour; 0 of 40 popular packages blocked |
 | GitHub Action | Built: checks the dependencies a pull request adds, with annotations and a job summary; self-tested on Linux and Windows |
 | Web app | Built: landing page with live counts, live threat feed (Realtime), phantom registry and package reports; live at [phantomgate.vercel.app](https://phantomgate.vercel.app) |

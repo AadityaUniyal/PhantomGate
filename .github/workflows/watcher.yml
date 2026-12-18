@@ -5,8 +5,8 @@ on:
     paths: ["watcher/**", ".github/workflows/watcher.yml"]
   pull_request:
     paths: ["watcher/**", ".github/workflows/watcher.yml"]
-  schedule:
-    - cron: "17,47 * * * *"   # every 30 minutes, off the busy top of the hour
+  # The schedule runs in Supabase now (pg_cron -> supabase/functions/watch), because GitHub's
+  # cron fired only a few of the expected runs a day. This job stays as a manual fallback.
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
       - run: PYTHONPATH=src python -m unittest discover -s tests -v
 
   watch:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

@@ -37,16 +37,27 @@ messages carry HTTP status codes, never names or response bodies. A test checks 
 
 ## Running it
 
-The schedule (`.github/workflows/watcher.yml`, every 30 minutes) needs two repository secrets,
-set under *Settings → Secrets and variables → Actions*:
+**On a schedule (production):** `supabase/functions/watch` is a TypeScript port of this
+package that runs as a Supabase Edge Function. pg_cron calls it at :17 and :47 every hour
+(`supabase/migrations/20261218000500_schedule_watcher.sql`). It uses the service role key
+that Supabase injects into Edge Functions, so no secret is stored in GitHub or in the cron job.
+The endpoint needs no auth, but it refuses to start a run within 20 minutes of the last one,
+so calling it cannot hammer the registries. Its response and logs carry counts only.
+
+The schedule moved there because GitHub's scheduled workflows fired only 3 of about 48
+expected runs in a day. Keep the two implementations in step: same registry lookups, same
+`record_watch()` payload.
+
+**By hand (fallback):** `.github/workflows/watcher.yml` runs this Python package from the
+Actions tab (*Run workflow*). It needs two repository secrets, set under *Settings → Secrets
+and variables → Actions*:
 
 | Secret | Value |
 |---|---|
 | `SUPABASE_URL` | `https://<project>.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | the project's secret (`sb_secret_…`) or legacy `service_role` key |
 
-Without them the scheduled job prints a notice and exits successfully. It can also be started
-by hand from the Actions tab (*Run workflow*).
+Without them the job prints a notice and exits successfully.
 
 Locally:
 
