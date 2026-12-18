@@ -4,9 +4,12 @@ The public site (DESIGN.md F9, read-only MVP): a landing page with live counts, 
 
 Live: **https://phantomgate.vercel.app**
 
+Two layouts, as route groups: `app/(site)` is the marketing site (header and footer) and `app/(app)` is the app (sidebar on wide screens, a bottom tab bar on phones). Every navigation list lives in `lib/nav.ts`.
+
 | Route | What it shows | Data |
 |---|---|---|
-| `/` | The story in four chapters: the slip (models invent names), the trap and the gate (the attack chain and where PhantomGate breaks it), the proof (live counts and alerts), your move (CLI and Action) | `rpc/public_stats`, `alerts` |
+| `/` | The story in four chapters: an animated hero (an AI suggests an invented package, the check flags it), the slip (measured rates, with a per-model chart), the trap and the gate (a scroll-driven attack chain with the PhantomGate stage that breaks each link), the proof (live counts and alerts), your move (a tabbed product tour) | `rpc/public_stats`, `alerts` |
+| `/dashboard` | Overview: live counts, a heartbeat of watcher runs over 24 hours (gaps show missed runs), registry and claim splits, latest alerts | `rpc/public_stats`, `rpc/public_watch_history`, `alerts` |
 | `/check` | Paste a requirements.txt, package.json, install commands or `pypi:`/`npm:` names; every package gets its verdict or a live existence check | `POST /api/check` |
 | `/feed` | Every alert, filterable, updated live over Supabase Realtime | `alerts` + Realtime |
 | `/phantoms` | Invented names that have since been **registered**, plus aggregate counts | `phantom_names` (RLS: registered only), `rpc/public_stats` |
@@ -51,4 +54,4 @@ Pages are rendered on the server and cached for 30–60 seconds; the feed then u
 
 ## Not built yet
 
-The command palette, the animated terminal hero, `/benchmark` (no measured malware benchmark yet), and accounts (v1). `/check` checks existence and stored verdicts only; metadata scoring stays in the CLI.
+The command palette, `/benchmark` (no measured malware benchmark yet), and accounts (v1). `/check` checks existence and stored verdicts only; metadata scoring stays in the CLI.
