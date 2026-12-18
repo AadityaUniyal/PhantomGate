@@ -167,7 +167,7 @@ Checks every dependency in `requirements.txt`, `pyproject.toml`, `package.json` 
 
 **Key design decision:** only *new* dependencies in a PR are evaluated strictly by default, so existing projects aren't buried in warnings on day one.
 
-**Status (Dec 2026):** steps 1 and 4 are built — `phantomgate scan` reads requirements files (with `-r` includes), pyproject.toml (PEP 621, PEP 735, build requirements, Poetry), package.json and package-lock v1–v3, checks packages concurrently and lists non-registry references as *not checked*. Lookups are still one per package; prefix batching (step 2), project policy files (step 3), annotations and `--new-only` (step 5) come with the GitHub Action. yarn, pnpm, poetry.lock and uv.lock are not read yet.
+**Status (Dec 2026):** steps 1, 4 and 5 are built — `phantomgate scan` reads requirements files (with `-r` includes), pyproject.toml (PEP 621, PEP 735, build requirements, Poetry), package.json and package-lock v1–v3, checks packages concurrently and lists non-registry references as *not checked*. The GitHub Action (`action.yml` at the repository root) runs `scan --format github`: an annotation on the manifest line of each risky package, a job summary and step outputs. On pull requests it checks out the base commit as a Git worktree and passes it as `--baseline`, so only packages the pull request adds are checked (matched by normalized name across all scanned manifests). It builds the CLI from its own source, so pinning the action to a commit pins the code that runs. Not yet done: lookups are still one per package (step 2), there is no project policy file (step 3) or SARIF output, and an existing package's version bump is not re-checked. yarn, pnpm, poetry.lock and uv.lock are not read yet.
 
 ### F3 — Phantom Harvester · `MVP`
 
@@ -488,7 +488,8 @@ Names are stored both as published and **normalized** (PEP 503 for PyPI: lowerca
 phantomgate check <eco>:<name>[@version]     Verdict for one package
 phantomgate scan [paths...]                  Scan manifests / lockfiles
       --fail-on caution|block|phantom   --json   --verbose        (built)
-      --policy warn|block   --new-only   --format sarif           (with the GitHub Action)
+      --format text|json|github   --baseline DIR                  (built, used by the GitHub Action)
+      --policy warn|block   --format sarif                        (planned)
 phantomgate proxy --listen 127.0.0.1:7878    Local install firewall (v1)
 phantomgate mcp                              MCP server over stdio (v1)
 phantomgate cache clear|stats

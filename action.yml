@@ -1,0 +1,111 @@
+name: PhantomGate dependency check
+description: Fail pull requests that add hallucinated (non-existent), squattable or flagged PyPI and npm dependencies.
+author: AadityaUniyal
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  paths:
+    description: Manifests or directories to scan, separated by spaces or new lines, relative to working-directory. Directories are not searched recursively.
+    default: "."
+  working-directory:
+    description: Directory to run the scan from, relative to the repository root.
+    default: "."
+  fail-on:
+    description: Lowest verdict that fails the check: caution, block (also fails on phantom) or phantom.
+    default: block
+  new-only:
+    description: On pull requests, check only the dependencies the pull request adds. Set to "false" to check every dependency.
+    default: "true"
+  base-ref:
+    description: Commit to compare against instead of the pull request's base. Setting it turns the comparison on for any event.
+    default: ""
+  fail-closed:
+    description: Fail when a registry cannot be reached, instead of warning.
+    default: "false"
+
+outputs:
+  checked:
+    description: Packages checked.
+    value: ${{ steps.scan.outputs.checked }}
+  unchanged:
+    description: Packages already in the base and therefore not checked.
+    value: ${{ steps.scan.outputs.unchanged }}
+  caution:
+    description: Packages with a caution verdict.
+    value: ${{ steps.scan.outputs.caution }}
+  block:
+    description: Packages with a block verdict.
+    value: ${{ steps.scan.outputs.block }}
+  phantom:
+    description: Packages that do not exist on their registry.
+    value: ${{ steps.scan.outputs.phantom }}
+  unknown:
+    description: Packages that could not be checked.
+    value: ${{ steps.scan.outputs.unknown }}
+
+runs:
+  using: composite
+  steps:
+    # The CLI is built from this action's own source, so pinning the action to a commit
+    # pins every line of code that runs. Third-party actions are pinned by commit too.
+    - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      with:
+        go-version-file: ${{ github.action_path }}/cli/go.mod
+        cache: false
+
+    - name: Build PhantomGate
+      shell: bash
+      run: |
+        cd "$GITHUB_ACTION_PATH/cli"
+        go build -trimpath -o "$RUNNER_TEMP/phantomgate-bin/" ./cmd/phantomgate
+        echo "PHANTOMGATE_BIN=$RUNNER_TEMP/phantomgate-bin/phantomgate" >> "$GITHUB_ENV"
+
+    # Inputs reach scripts only through environment variables, never by text substitution,
+    # so a branch name or input cannot inject shell code.
+    - name: Check out the comparison base
+      id: base
+      if: inputs.base-ref != '' || (inputs.new-only == 'true' && github.event_name == 'pull_request')
+      shell: bash
+      env:
+        BASE_REF: ${{ inputs.base-ref || github.event.pull_request.base.sha }}
+      run: |
+        dir="$RUNNER_TEMP/phantomgate-base"
+        rm -rf "$dir"
+        if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+          echo "::warning title=PhantomGate::No Git checkout found (add actions/checkout first); checking every dependency."
+          exit 0
+        fi
+        if git cat-file -e "$BASE_REF^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE_REF"; then
+          git worktree add --detach "$dir" "$BASE_REF" >/dev/null
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "Comparing against $BASE_REF"
+        else
+          echo "::warning title=PhantomGate::Could not fetch $BASE_REF; checking every dependency."
+        fi
+
+    - name: Scan dependencies
+      id: scan
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PATHS: ${{ inputs.paths }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        FAIL_CLOSED: ${{ inputs.fail-closed }}
+        BASE_DIR: ${{ steps.base.outputs.dir }}
+        WORKDIR: ${{ inputs.working-directory }}
+      run: |
+        args=(scan --format github --fail-on "$FAIL_ON")
+        if [ "$FAIL_CLOSED" = "true" ]; then args+=(--fail-closed); fi
+        if [ -n "$BASE_DIR" ]; then args+=(--baseline "$BASE_DIR/$WORKDIR"); fi
+        set -f # paths are literal: no glob expansion
+        read -r -d '' -a paths <<< "$PATHS" || true
+        "$PHANTOMGATE_BIN" "${args[@]}" "${paths[@]}"
+
+    - name: Remove the comparison base
+      if: always() && steps.base.outputs.dir != ''
+      shell: bash
+      env:
+        BASE_DIR: ${{ steps.base.outputs.dir }}
+      run: git worktree remove --force "$BASE_DIR"

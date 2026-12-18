@@ -1,0 +1,3 @@
+# Self-test: the second name does not exist on PyPI.
+requests>=2.31
+phantomgate-selftest-unregistered

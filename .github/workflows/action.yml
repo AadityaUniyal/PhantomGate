@@ -1,0 +1,56 @@
+name: action
+
+# Runs the PhantomGate GitHub Action from this repository against fixtures.
+on:
+  push:
+    branches: [main]
+    paths: ["action.yml", "cli/**", ".github/action-fixtures/**", ".github/workflows/action.yml"]
+  pull_request:
+    paths: ["action.yml", "cli/**", ".github/action-fixtures/**", ".github/workflows/action.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: selftest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clean manifests pass
+        id: clean
+        uses: ./
+        with:
+          paths: .github/action-fixtures/clean
+
+      - name: A missing package fails the check
+        id: phantom
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: .github/action-fixtures/phantom/requirements.txt
+
+      - name: Compared with a base that already has it, nothing is new
+        id: unchanged
+        uses: ./
+        with:
+          paths: .github/action-fixtures/phantom/requirements.txt
+          base-ref: ${{ github.sha }}
+
+      - name: Verify outcomes
+        shell: bash
+        env:
+          CLEAN: ${{ steps.clean.outcome }}/${{ steps.clean.outputs.checked }}/${{ steps.clean.outputs.phantom }}
+          PHANTOM: ${{ steps.phantom.outcome }}/${{ steps.phantom.outputs.checked }}/${{ steps.phantom.outputs.phantom }}
+          UNCHANGED: ${{ steps.unchanged.outcome }}/${{ steps.unchanged.outputs.checked }}/${{ steps.unchanged.outputs.unchanged }}
+        run: |
+          echo "clean=$CLEAN phantom=$PHANTOM unchanged=$UNCHANGED"
+          [ "$CLEAN" = "success/3/0" ]
+          [ "$PHANTOM" = "failure/2/1" ]
+          [ "$UNCHANGED" = "success/0/2" ]

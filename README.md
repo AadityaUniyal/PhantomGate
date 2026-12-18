@@ -54,6 +54,25 @@ phantomgate mcp
 
 `check` and `scan` work today (see [cli/README.md](cli/README.md)); `proxy` and `mcp` are planned for v1.
 
+### In CI: the GitHub Action
+
+```yaml
+# .github/workflows/dependencies.yml
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  phantomgate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: AadityaUniyal/PhantomGate@<commit-sha>  # pin a full commit
+        with:
+          paths: requirements.txt web/package-lock.json   # default: manifests in the repository root
+```
+
+On a pull request it checks only the dependencies the pull request adds (compared with the base commit), puts an annotation on the manifest line of each risky one, writes a job summary, and fails on `block` or `phantom`. Inputs: `paths`, `working-directory`, `fail-on` (`caution` · `block` · `phantom`), `new-only` (default `true`; `false` checks everything), `base-ref`, `fail-closed`. Outputs: counts named `checked`, `unchanged`, `caution`, `block`, `phantom`, `unknown`. It builds the CLI from the action's own source with Go (about 20 seconds), so pinning the action to a commit pins all of the code that runs. Use it with `pull_request`, not `pull_request_target`: it only reads manifests and needs no secrets or write permissions.
+
 ## Status
 
 | Part | State |
@@ -62,8 +81,9 @@ phantomgate mcp
 | Harvester | Working: 3 local models, 75 invented names; results in [harvester/RESULTS.md](harvester/RESULTS.md) |
 | Watcher | Built: polls the 60 names an outsider could register and raises alerts; runs every 30 minutes once the repository secrets are set |
 | Static analyzer | Built: reads PyPI and npm releases in memory and scores install-time behaviour; 0 of 40 popular packages blocked |
+| GitHub Action | Built: checks the dependencies a pull request adds, with annotations and a job summary; self-tested on Linux and Windows |
 | Database | Supabase schema, row-level security, upload, watch and analysis functions |
-| GitHub Action, web app, benchmark | Not started |
+| Web app, benchmark | Not started |
 
 ## Architecture at a glance
 
