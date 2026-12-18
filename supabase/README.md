@@ -11,6 +11,7 @@ PhantomGate's database: Postgres 17 on Supabase (project **PhantomGate**, region
 | `20261217000200_least_privilege_grants.sql` | Replaces Supabase's default ALL grants with explicit least-privilege grants, so access holds even without RLS |
 | `20261217000300_harvest_ingest.sql` | `harvest_runs.run_key`, and the service-role-only `ingest_harvest()` upload that replaces a re-uploaded run and recomputes recurrence |
 | `20261218000000_claim_status.sql` | `phantom_names.claim_status` (could an outsider register the name?), `ingest_harvest()` claims, and the service-role view `phantom_watchlist` |
+| `20261218000100_watchtower.sql` | `record_watch()` for the watcher (promotes registered phantoms: package, signal, provisional verdict, static job, critical alert), `phantom_names.watch_checked_at`, public `watch_runs` log |
 
 All are applied to the hosted project. To apply to a new project, run them in order — with the Supabase CLI (`supabase db push`), the Supabase MCP server's `apply_migration`, or the dashboard SQL editor.
 
@@ -20,6 +21,7 @@ All are applied to the hosted project. To apply to a new project, run them in or
 |---|---|---|
 | packages, versions, signals, verdicts, sandbox reports, alerts, harvest runs | read | read / write |
 | phantom names | read **only once registered** | read / write |
+| watch runs (counts only) | read | read / write |
 | harvest hits, analysis jobs, `phantom_watchlist` view | none | read / write |
 | profiles, projects, policies, scans, scan items | owner only | read / write |
 
