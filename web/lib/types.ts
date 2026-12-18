@@ -77,3 +77,8 @@ export type PublicStats = {
   analysis: { packages: number; safe: number; caution: number; block: number; phantom: number };
   alerts: number;
 };
+
+/** One row of a /api/check response. */
+export type CheckResult =
+  | { ecosystem: Ecosystem; name: string; status: "analysed"; level: Level; score: number }
+  | { ecosystem: Ecosystem; name: string; status: "exists" | "missing" | "error" };

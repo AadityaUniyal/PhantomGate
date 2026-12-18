@@ -1,7 +1,7 @@
 import "server-only";
 import { SUPABASE_KEY, SUPABASE_URL } from "./config";
 import type { Ecosystem } from "./names";
-import type { Alert, PackageReport, Phantom, PublicStats } from "./types";
+import type { Alert, Level, PackageReport, Phantom, PublicStats } from "./types";
 
 // Reads go through Supabase's REST API with the publishable key, so the site sees exactly
 // what row-level security lets any visitor see. Responses are cached for a short time.
@@ -85,5 +85,26 @@ export async function registryExists(eco: Ecosystem, name: string): Promise<Regi
     return { error: true };
   } catch {
     return { error: true };
+  }
+}
+
+export type StoredVerdict = { ecosystem: Ecosystem; normalized_name: string; verdict: { level: Level; score: number } | null };
+
+/** Current verdicts for a batch of packages, in one request. Undefined if the service is down. */
+export async function getVerdicts(refs: { ecosystem: Ecosystem; normalized: string }[]): Promise<StoredVerdict[] | undefined> {
+  if (refs.length === 0) return [];
+  const groups = (["pypi", "npm"] as const)
+    .map((eco) => {
+      const names = refs.filter((r) => r.ecosystem === eco).map((r) => `"${r.normalized.replace(/"/g, "")}"`);
+      return names.length ? `and(ecosystem.eq.${eco},normalized_name.in.(${names.join(",")}))` : null;
+    })
+    .filter(Boolean);
+  const select = "ecosystem,normalized_name,verdict:verdicts!packages_current_verdict_fk(level,score)";
+  try {
+    return await rest<StoredVerdict[]>(`packages?select=${select}&or=(${encodeURIComponent(groups.join(","))})`, {
+      revalidate: 60,
+    });
+  } catch {
+    return undefined;
   }
 }
