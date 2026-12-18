@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -21,12 +22,17 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	pf := addPolicyFlags(fs, 3*time.Minute)
 	verbose := fs.Bool("verbose", false, "also list packages judged safe")
+	format := fs.String("format", "text", "output format: text, json or github (annotations, job summary and step outputs)")
+	baseline := fs.String("baseline", "", "only check dependencies missing from the same manifests under this directory\n(for example a checkout of a pull request's base); paths must be relative")
 	fs.Usage = func() {
 		fmt.Fprint(stderr, `Usage: phantomgate scan [flags] [manifest or directory ...]
 
 Checks every dependency in requirements*.txt, pyproject.toml, package.json and
 package-lock.json / npm-shrinkwrap.json. Directories (default: the current one)
 are searched for these files, not recursively.
+
+With --baseline, packages that the baseline's manifests already declare are left
+out, so a pull request is judged only on the dependencies it adds.
 
 Flags:
 `)
@@ -37,6 +43,18 @@ Flags:
 	}
 	opts, ok := pf.options("scan", stderr)
 	if !ok {
+		return exitUsage
+	}
+	switch *format {
+	case "text", "github":
+	case "json":
+		opts.jsonOut = true
+	default:
+		fmt.Fprintln(stderr, "scan: --format must be text, json or github")
+		return exitUsage
+	}
+	if opts.jsonOut && *format == "github" {
+		fmt.Fprintln(stderr, "scan: use either --json or --format github")
 		return exitUsage
 	}
 
@@ -50,8 +68,56 @@ Flags:
 		fmt.Fprintln(stderr, "scan:", err)
 		return exitUsage
 	}
-	return scanAll(ctx, res, opts, *verbose, pf.deps(stderr), stdout, stderr)
+	cfg := scanConfig{verbose: *verbose, github: *format == "github"}
+	if *baseline != "" {
+		known, err := baselinePackages(*baseline, fs.Args(), stderr)
+		if err != nil {
+			fmt.Fprintln(stderr, "scan:", err)
+			return exitUsage
+		}
+		cfg.baseline, cfg.known = *baseline, known
+	}
+	return scanWith(ctx, res, opts, cfg, pf.deps(stderr), stdout, stderr)
 }
+
+// baselinePackages collects ecosystem:normalized-name keys from the baseline's copies of
+// the scanned manifests. A manifest the baseline lacks, or cannot parse, adds nothing, so
+// anything in doubt is checked rather than skipped.
+func baselinePackages(dir string, args []string, stderr io.Writer) (map[string]bool, error) {
+	if len(args) == 0 {
+		args = []string{"."}
+	}
+	known := map[string]bool{}
+	for _, a := range args {
+		if filepath.IsAbs(a) {
+			return nil, fmt.Errorf("--baseline needs relative manifest paths, got %s", a)
+		}
+		p := filepath.Join(dir, a)
+		info, err := os.Stat(p)
+		if err != nil {
+			continue // new in this change
+		}
+		paths := []string{p}
+		if info.IsDir() {
+			if paths, err = manifest.Discover(p); err != nil {
+				return nil, err
+			}
+		}
+		for _, f := range paths {
+			res, err := manifest.ParseFiles([]string{f})
+			if err != nil {
+				fmt.Fprintln(stderr, "warning: baseline not used for", f+":", err)
+				continue
+			}
+			for _, d := range res.Dependencies {
+				known[packageKey(d.Spec)] = true
+			}
+		}
+	}
+	return known, nil
+}
+
+func packageKey(s pkgname.Spec) string { return string(s.Ecosystem) + ":" + s.Normalized() }
 
 // resolveManifests expands directories into the manifests they contain.
 func resolveManifests(args []string) ([]string, error) {
@@ -97,6 +163,8 @@ type scanSummary struct {
 	Phantom  int `json:"phantom"`
 	Unknown  int `json:"unknown"`
 	Skipped  int `json:"skipped"`
+	// Unchanged packages were already declared in the baseline and were not checked.
+	Unchanged int `json:"unchanged"`
 }
 
 func (s *scanSummary) add(l verdict.Level) {
@@ -122,15 +190,42 @@ func (s scanSummary) count(l verdict.Level) int {
 }
 
 type scanReport struct {
-	Files   []string           `json:"files"`
-	Summary scanSummary        `json:"summary"`
-	Results []scanItem         `json:"results"`
-	Skipped []manifest.Skipped `json:"skipped"`
+	Files []string `json:"files"`
+	// Baseline is set with --baseline; Summary.Unchanged counts the packages it left out.
+	Baseline string             `json:"baseline,omitempty"`
+	Summary  scanSummary        `json:"summary"`
+	Results  []scanItem         `json:"results"`
+	Skipped  []manifest.Skipped `json:"skipped"`
+}
+
+// scanConfig holds the scan-only settings.
+type scanConfig struct {
+	verbose  bool
+	github   bool
+	baseline string
+	known    map[string]bool // packages declared in the baseline
 }
 
 func scanAll(ctx context.Context, res manifest.Result, opts checkOptions, verbose bool, d deps, stdout, stderr io.Writer) int {
+	return scanWith(ctx, res, opts, scanConfig{verbose: verbose}, d, stdout, stderr)
+}
+
+func scanWith(ctx context.Context, res manifest.Result, opts checkOptions, cfg scanConfig, d deps, stdout, stderr io.Writer) int {
 	ctx, cancel := context.WithTimeout(ctx, opts.timeout)
 	defer cancel()
+
+	unchanged := 0
+	if cfg.baseline != "" {
+		added := res.Dependencies[:0:0]
+		for _, dep := range res.Dependencies {
+			if cfg.known[packageKey(dep.Spec)] {
+				unchanged++
+				continue
+			}
+			added = append(added, dep)
+		}
+		res.Dependencies = added
+	}
 
 	specs := make([]pkgname.Spec, len(res.Dependencies))
 	for i, dep := range res.Dependencies {
@@ -147,6 +242,7 @@ func scanAll(ctx context.Context, res manifest.Result, opts checkOptions, verbos
 		rep.Skipped = []manifest.Skipped{}
 	}
 	rep.Summary.Packages, rep.Summary.Skipped = len(results), len(res.Skipped)
+	rep.Baseline, rep.Summary.Unchanged = cfg.baseline, unchanged
 	for i, r := range results {
 		rep.Results[i] = scanItem{checkResult: r, DeclaredIn: res.Dependencies[i].Source, Direct: res.Dependencies[i].Direct}
 		rep.Summary.add(r.Verdict.Level)
@@ -157,8 +253,13 @@ func scanAll(ctx context.Context, res manifest.Result, opts checkOptions, verbos
 			fmt.Fprintln(stderr, "error:", err)
 			return exitUsage
 		}
+	} else if cfg.github {
+		if err := renderGitHub(stdout, rep, opts, cfg.verbose); err != nil {
+			fmt.Fprintln(stderr, "error:", err)
+			return exitUsage
+		}
 	} else {
-		renderScan(stdout, rep, verbose, useColor(stdout))
+		renderScan(stdout, rep, cfg.verbose, useColor(stdout))
 	}
 	return exitCode(results, opts)
 }
@@ -172,8 +273,12 @@ func renderScan(w io.Writer, rep scanReport, verbose, color bool) {
 	paint := painter(color)
 	s := rep.Summary
 
-	fmt.Fprintf(w, "%s  %s · %s\n", paint(ansiBold, "PhantomGate scan"),
+	fmt.Fprintf(w, "%s  %s · %s", paint(ansiBold, "PhantomGate scan"),
 		plural(len(rep.Files), "manifest"), plural(s.Packages, "package"))
+	if rep.Baseline != "" {
+		fmt.Fprint(w, paint(ansiDim, fmt.Sprintf(" added · %d unchanged, not checked", s.Unchanged)))
+	}
+	fmt.Fprintln(w)
 	var parts []string
 	for _, l := range []verdict.Level{verdict.LevelSafe, verdict.LevelCaution, verdict.LevelBlock, verdict.LevelPhantom, verdict.LevelUnknown} {
 		if n := s.count(l); n > 0 || l == verdict.LevelSafe {

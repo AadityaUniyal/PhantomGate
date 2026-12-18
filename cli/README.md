@@ -33,6 +33,8 @@ Flags shared by `check` and `scan`:
 | `--offline` | off | Don't query the PhantomGate service; score registry metadata only |
 | `--timeout` | `20s` (check), `3m` (scan) | Overall timeout; each package also has a 60s limit |
 | `--verbose` | off | `scan` only: also list packages judged safe |
+| `--format` | `text` | `scan` only: `text`, `json` (same as `--json`) or `github` — annotations on the manifest line of each risky package, a Markdown job summary and step outputs (`checked`, `unchanged`, `safe`, `caution`, `block`, `phantom`, `unknown`) |
+| `--baseline DIR` | none | `scan` only: skip packages that the same manifests under `DIR` already declare, so a pull request is judged on what it adds. Matching is by ecosystem and normalized name across all scanned manifests; a version change of an existing package is not re-checked. Manifest paths must be relative |
 
 Exit codes: `0` allowed · `1` blocked by `--fail-on` · `2` usage error · `3` registry unreachable with `--fail-closed`.
 
@@ -66,7 +68,7 @@ Packages are checked concurrently (8 at a time) and de-duplicated across files. 
 
 References that do not come from a registry — local paths, editable installs, Git and URL dependencies, workspace links — are **listed as not checked**, never silently dropped, so a scan can't look cleaner than it is. A malformed manifest is an error (exit 2) naming the file and line.
 
-`--json` prints `{files, summary, results, skipped}`; each result carries `declared_in` and `direct`.
+`--json` prints `{files, summary, results, skipped}`; each result carries `declared_in` and `direct`. With `--baseline`, `baseline` and `summary.unchanged` are added.
 
 **Not read yet:** `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `uv.lock`, `Pipfile`, `setup.py`/`setup.cfg`. pyproject.toml is parsed by a small built-in TOML reader that covers dependency declarations; it reports anything it cannot parse rather than guessing.
 
