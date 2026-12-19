@@ -1,49 +1,59 @@
 @import "tailwindcss";
 
 /* Design tokens (docs/DESIGN.md §13). Dark is the default; tests/contrast.test.mjs checks
-   that every text colour reaches 4.5:1 on the background and both surfaces. */
+   that every text colour, --text-subtle included, reaches 4.5:1 on the background and both
+   surfaces. The "spectral" colours (--accent-2, --accent-3) are decoration only: glows and
+   gradients, never data or status. */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #08090b;
-  --surface-1: #0e1013;
-  --surface-2: #14171b;
-  --border: #1f2329;
-  --border-strong: #2b3038;
-  --text: #e8eaed;
-  --text-muted: #9ba1a9;
-  --text-subtle: #6b717a;
+  --bg: #07070b;
+  --surface-1: #0d0d13;
+  --surface-2: #14141c;
+  --border: #1d1d27;
+  --border-strong: #2a2a37;
+  --text: #ececf1;
+  --text-muted: #9d9fad;
+  --text-subtle: #868897;
   --accent: #8b85ff;
+  --accent-2: #c084fc;
+  --accent-3: #67e8f9;
   --phantom: #8b85ff;
   --safe: #3fb68b;
   --caution: #e5a43b;
   --block: #f0524f;
-  --unknown: #7c838c;
+  --unknown: #7f8290;
   --series-1: #338ced; /* categorical slots from the validated default palette (dataviz) */
   --series-2: #e76624;
   --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --glow-strength: 1;
+  --grain-opacity: 0.05;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #fbfbfa;
+  --bg: #f8f8fb;
   --surface-1: #ffffff;
-  --surface-2: #f3f4f5;
-  --border: #e6e7e9;
-  --border-strong: #d3d5d9;
-  --text: #0e1013;
-  --text-muted: #5a6069;
-  --text-subtle: #8a9099;
+  --surface-2: #f0f0f5;
+  --border: #e5e5ec;
+  --border-strong: #d2d2dc;
+  --text: #0e0e14;
+  --text-muted: #575a66;
+  --text-subtle: #696c78;
   --accent: #5b55d6;
+  --accent-2: #a855f7;
+  --accent-3: #0891b2;
   --phantom: #5b55d6;
   --safe: #17774f;
   --caution: #8f5d00;
   --block: #c9302c;
-  --unknown: #696f78; /* DESIGN.md had #6B717A: 4.47:1 on surface-2, below AA */
+  --unknown: #676a76;
   --series-1: #257de0;
   --series-2: #f47230;
-  --highlight: none;
+  --highlight: 0 1px 2px rgb(14 14 20 / 0.04);
+  --glow-strength: 0.55;
+  --grain-opacity: 0.03;
 }
 
 :root {
@@ -56,6 +66,7 @@
   --dur-fast: 140ms;
   --dur-base: 220ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -68,6 +79,8 @@
   --color-muted: var(--text-muted);
   --color-subtle: var(--text-subtle);
   --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
   --color-phantom: var(--phantom);
   --color-safe: var(--safe);
   --color-caution: var(--caution);
@@ -95,6 +108,11 @@ h1,
 h2,
 h3 {
   letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 :focus-visible {
@@ -103,64 +121,302 @@ h3 {
   border-radius: 4px;
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.panel {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--highlight);
-}
-
-/* The faint dot grid behind the hero, and nowhere else. */
-.dot-grid {
-  background-image: radial-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-/* The only looping animation in the product: the live indicator. */
-@keyframes live-pulse {
-  0%,
-  100% {
-    opacity: 1;
+@layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
-  50% {
-    opacity: 0.35;
-  }
-}
-.live-dot {
-  animation: live-pulse 2s ease-in-out infinite;
-}
 
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
+  .panel {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--highlight);
   }
-}
-.arrive {
-  animation: arrive var(--dur-base) var(--ease-out);
-}
 
-/* Story chapters fade up as they scroll into view, where the browser supports it. */
-@supports (animation-timeline: view()) {
-  @keyframes reveal {
-    from {
-      opacity: 0;
-      transform: translateY(24px);
+  /* The primary action. Text stays --bg on a mostly-accent fill, so contrast holds in both themes. */
+  .btn-primary {
+    color: var(--bg);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent),
+      0 6px 20px -8px color-mix(in srgb, var(--accent) calc(90% * var(--glow-strength)), transparent);
+    transition:
+      box-shadow var(--dur-base) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  .btn-primary:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 0 0 1px var(--accent),
+      0 10px 30px -8px color-mix(in srgb, var(--accent) calc(100% * var(--glow-strength)), transparent);
+  }
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface-1) 60%, transparent);
+    transition:
+      border-color var(--dur-fast),
+      background var(--dur-fast);
+  }
+  .btn-ghost:hover {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--border-strong));
+    background: var(--surface-2);
+  }
+
+  /* ---------- Spectral layer: the brand's decoration ---------- */
+
+  /* A panel whose border catches light along its top edge. */
+  .spectral {
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background:
+      linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
+      linear-gradient(
+          160deg,
+          color-mix(in srgb, var(--accent) 55%, transparent),
+          var(--border) 35%,
+          var(--border) 70%,
+          color-mix(in srgb, var(--accent-3) 30%, transparent)
+        )
+        border-box;
+    box-shadow: var(--highlight);
+  }
+
+  /* A slow, blurred aurora behind a section. Put it on a positioned parent. */
+  .aurora {
+    position: relative;
+    isolation: isolate;
+  }
+  .aurora::before {
+    content: "";
+    position: absolute;
+    inset: -10% -5% 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--glow-strength);
+    background:
+      radial-gradient(38% 45% at 22% 28%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+      radial-gradient(30% 40% at 78% 18%, color-mix(in srgb, var(--accent-3) 16%, transparent), transparent 70%),
+      radial-gradient(34% 42% at 62% 78%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 70%);
+    filter: blur(48px);
+    animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    to {
+      transform: translate3d(3%, -2%, 0) scale(1.06) rotate(2deg);
     }
   }
-  .reveal {
-    animation: reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 40%;
+
+  /* Film grain over a section, so the glows don't band. */
+  .grain {
+    position: relative;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--grain);
+    opacity: var(--grain-opacity);
+    mix-blend-mode: overlay;
+  }
+
+  /* The faint dot grid, fading out towards the edges. */
+  .dot-grid {
+    background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .dot-fade {
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
+  }
+
+  /* Text that shimmers like something not quite there. */
+  .ghost-text {
+    background: linear-gradient(
+      100deg,
+      var(--accent) 0%,
+      var(--accent-2) 25%,
+      var(--accent-3) 45%,
+      var(--accent) 65%,
+      var(--accent-2) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 9s linear infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -220% 0;
+    }
+  }
+
+  .text-gradient {
+    background: linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 55%, transparent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Giant outlined chapter numerals. */
+  .outline-num {
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A thin glowing rule between sections. */
+  .beam {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--accent) 60%, transparent) 30%,
+      color-mix(in srgb, var(--accent-3) 50%, transparent) 70%,
+      transparent
+    );
+  }
+
+  /* A soft light that follows the pointer (components/spotlight.tsx sets --mx and --my). */
+  .spotlight {
+    position: relative;
+    overflow: hidden;
+  }
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+    background: radial-gradient(
+      320px circle at var(--mx, 50%) var(--my, 0%),
+      color-mix(in srgb, var(--accent) calc(14% * var(--glow-strength)), transparent),
+      transparent 70%
+    );
+  }
+  .spotlight:hover::before {
+    opacity: 1;
+  }
+
+  /* A glow under a key element, such as the hero demo or the search box. */
+  .under-glow {
+    position: relative;
+  }
+  .under-glow::before {
+    content: "";
+    position: absolute;
+    inset: 12% 8% -6%;
+    z-index: -1;
+    border-radius: 40px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent);
+    filter: blur(40px);
+    opacity: var(--glow-strength);
+    pointer-events: none;
+  }
+
+  /* Concentric dashed rings: the gate. */
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .spin-slow {
+    animation: spin 80s linear infinite;
+  }
+  .spin-slower {
+    animation: spin 140s linear infinite reverse;
+  }
+
+  /* The live indicator. */
+  @keyframes live-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .live-dot {
+    animation: live-pulse 2s ease-in-out infinite;
+  }
+  @keyframes ping {
+    75%,
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+  .live-ping {
+    animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  .arrive {
+    animation: arrive var(--dur-base) var(--ease-out);
+  }
+
+  /* The hero settles in on first load. */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(4px);
+    }
+  }
+  /* Only once a frame has rendered (layout.tsx adds .motion), so a page whose animations
+     never tick - a crawler, a preview renderer, a background tab - still shows its content. */
+  .motion .rise {
+    animation: rise 700ms var(--ease-out) both;
+  }
+  .motion .rise-1 {
+    animation-delay: 80ms;
+  }
+  .motion .rise-2 {
+    animation-delay: 160ms;
+  }
+  .motion .rise-3 {
+    animation-delay: 240ms;
+  }
+  .motion .rise-4 {
+    animation-delay: 320ms;
+  }
+
+  /* Story chapters fade up as they scroll into view, where the browser supports it. */
+  @supports (animation-timeline: view()) {
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+    }
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+  .reveal,
+  .motion .rise,
+  .aurora::before,
+  .ghost-text,
+  .spin-slow,
+  .spin-slower,
+  .live-ping {
     animation: none !important;
   }
 
@@ -173,5 +429,23 @@ h3 {
   }
   .live-dot {
     animation: none;
+  }
+}
+
+/* Windows High Contrast and other forced-colour modes: drop decoration, keep structure. */
+@media (forced-colors: active) {
+  .aurora::before,
+  .grain::after,
+  .under-glow::before,
+  .spotlight::before {
+    display: none;
+  }
+  .spectral {
+    border-color: CanvasText;
+  }
+  .ghost-text,
+  .text-gradient {
+    color: CanvasText;
+    background: none;
   }
 }

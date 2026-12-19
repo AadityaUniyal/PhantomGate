@@ -25,7 +25,7 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const TEXT = ["text", "text-muted", "accent", "safe", "caution", "block", "phantom", "unknown"];
+const TEXT = ["text", "text-muted", "text-subtle", "accent", "safe", "caution", "block", "phantom", "unknown"];
 const GROUNDS = ["bg", "surface-1", "surface-2"];
 
 for (const [theme, selector] of [["dark", '[data-theme="dark"]'], ["light", '[data-theme="light"]']]) {
