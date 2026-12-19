@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight, GitPullRequest, Package, SquareTerminal, Boxes } from "lucide-react";
 import { AlertRow } from "@/components/alerts";
 import { HeroDemo } from "@/components/hero-demo";
 import { SearchBox } from "@/components/search-box";
@@ -28,6 +28,18 @@ const MEASURED = {
 
 const RESULTS_URL = `${REPO_URL}/blob/main/harvester/RESULTS.md`;
 
+const EXAMPLES = [
+  { label: "pypi:requests", href: "/p/pypi/requests" },
+  { label: "npm:esbuild", href: "/p/npm/esbuild" },
+];
+
+const WORKS_WITH = [
+  { Icon: Package, label: "PyPI", note: "requirements, pyproject" },
+  { Icon: Boxes, label: "npm", note: "package.json, package-lock" },
+  { Icon: SquareTerminal, label: "Terminal", note: "the phantomgate CLI" },
+  { Icon: GitPullRequest, label: "GitHub Actions", note: "fails risky PRs" },
+];
+
 const CHAPTERS = [
   { id: "slip", label: "The slip" },
   { id: "trap", label: "The trap" },
@@ -42,35 +54,83 @@ export default async function Home() {
   return (
     <>
       {/* Prologue */}
-      <section className="dot-grid border-b border-border">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 pb-16 pt-20 lg:grid-cols-[1.05fr_1fr]">
+      <section className="aurora grain -mt-[68px] overflow-hidden pt-[68px]">
+        <div className="dot-grid dot-fade pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+        <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-6 pb-14 pt-16 sm:pt-24 lg:grid-cols-[1.05fr_1fr]">
           <div>
-            <p className="font-serif text-[20px] italic leading-7 text-accent">Your AI suggested a package.</p>
-            <h1 className="mt-3 text-[44px] font-semibold leading-[52px] sm:text-[56px] sm:leading-[62px]">
-              Does it exist — and should it?
+            <Link
+              href="/feed"
+              className="rise inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface-1/70 py-1 pl-2 pr-3 text-[13px] text-muted backdrop-blur transition-colors hover:border-accent/60 hover:text-text"
+            >
+              <LiveIndicator label="" />
+              Watching PyPI and npm every 30 minutes
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+            <p className="rise rise-1 mt-7 font-serif text-[22px] italic leading-7 text-muted">Your AI suggested a package.</p>
+            <h1 className="rise rise-2 mt-3 text-[48px] font-semibold leading-[52px] tracking-[-0.035em] sm:text-[68px] sm:leading-[70px]">
+              Does it{" "}
+              <span className="ghost-text pr-1 font-serif text-[1.12em] font-normal italic tracking-normal">exist</span> —
+              <br className="hidden sm:block" /> and should it?
             </h1>
-            <p className="mt-5 max-w-xl text-[18px] leading-7 text-muted">
+            <p className="rise rise-3 mt-6 max-w-xl text-[18px] leading-7 text-muted">
               AI assistants sometimes recommend packages that were never published. Attackers can register those names and
               wait. PhantomGate finds the names first, watches for anyone claiming them, and stops them before{" "}
-              <code className="font-mono text-text">install</code> runs.
+              <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[15px] text-text">install</code> runs.
             </p>
-            <div className="mt-8">
+            <div className="rise rise-4 mt-9">
               <SearchBox large />
-              <p className="mt-2 text-[13px] text-muted">
-                Look up one package, or{" "}
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted">
+                Try
+                {EXAMPLES.map((e) => (
+                  <Link
+                    key={e.href}
+                    href={e.href}
+                    className="rounded-md border border-border bg-surface-1/60 px-2 py-0.5 font-mono text-[12px] text-text/90 transition-colors hover:border-accent/60"
+                  >
+                    {e.label}
+                  </Link>
+                ))}
+                <span aria-hidden="true">·</span>
                 <Link href="/check" className="text-accent hover:underline">
-                  check a whole requirements.txt or package.json
+                  or check a whole file
                 </Link>
-                .
               </p>
             </div>
           </div>
-          <HeroDemo />
+          <div className="rise rise-3 under-glow">
+            <HeroDemo />
+          </div>
         </div>
-        <nav aria-label="Story" className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-2 px-6 pb-6 text-[13px] text-muted">
-          <ArrowDown size={14} strokeWidth={1.5} aria-hidden="true" />
+
+        {/* Where it works: only the integrations that exist (CLI README, action.yml). */}
+        <div className="mx-auto max-w-[1200px] px-6 pb-10">
+          <div className="beam" aria-hidden="true" />
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-4 pt-7 text-[14px] text-muted sm:grid-cols-4">
+            {WORKS_WITH.map(({ Icon, label, note }) => (
+              <li key={label} className="flex items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-1/70 text-text" aria-hidden="true">
+                  <Icon size={16} strokeWidth={1.5} />
+                </span>
+                <span className="leading-5">
+                  <span className="block text-text">{label}</span>
+                  <span className="text-[12px]">{note}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <nav
+          aria-label="Story"
+          className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-2 px-6 pb-8 text-[13px] text-muted"
+        >
+          <ArrowDown size={14} strokeWidth={1.5} aria-hidden="true" className="mr-1" />
           {CHAPTERS.map((c, i) => (
-            <a key={c.id} href={`#${c.id}`} className="hover:text-text">
+            <a
+              key={c.id}
+              href={`#${c.id}`}
+              className="rounded-full border border-border bg-surface-1/50 px-3 py-1 transition-colors hover:border-accent/50 hover:text-text"
+            >
               <span className="font-mono text-accent tabular">0{i + 1}</span> {c.label}
             </a>
           ))}
@@ -194,24 +254,48 @@ export default async function Home() {
         <ProductTour />
       </Chapter>
 
-      {/* Epilogue */}
-      <section className="reveal mx-auto max-w-[1200px] px-6 pt-28">
-        <div className="panel dot-grid flex flex-col items-start gap-6 p-8 sm:p-10 lg:flex-row lg:items-center">
-          <div className="flex-1">
-            <h2 className="text-[28px] font-semibold leading-9">Got a name from an AI? Check it before you install it.</h2>
-            <p className="mt-2 text-muted">
-              It takes a second and needs no account. Got a whole file?{" "}
-              <Link href="/check" className="text-accent hover:underline">
-                Check all of it
-              </Link>
-              .
-            </p>
-          </div>
-          <div className="w-full lg:w-auto lg:min-w-[420px]">
+      {/* Epilogue: the gate */}
+      <section className="reveal mx-auto max-w-[1200px] px-6 pt-32">
+        <div className="spectral aurora grain relative overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-20">
+          <Gate />
+          <p className="relative font-serif text-[20px] italic text-accent">Before you press enter</p>
+          <h2 className="relative mx-auto mt-3 max-w-2xl text-[34px] font-semibold leading-[42px] sm:text-[44px] sm:leading-[52px]">
+            Got a name from an AI? <span className="text-muted">Check it before you install it.</span>
+          </h2>
+          <p className="relative mx-auto mt-4 max-w-md text-muted">
+            It takes a second and needs no account. Got a whole file?{" "}
+            <Link href="/check" className="text-accent hover:underline">
+              Check all of it
+            </Link>
+            .
+          </p>
+          <div className="relative mx-auto mt-8 flex max-w-xl justify-center text-left">
             <SearchBox large />
           </div>
         </div>
       </section>
     </>
+  );
+}
+
+/** Concentric dashed rings behind the closing call to action: the gate. */
+function Gate() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 600 600"
+      className="pointer-events-none absolute left-1/2 top-1/2 -z-0 w-[760px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60"
+    >
+      <g fill="none" stroke="var(--accent)">
+        <circle cx="300" cy="300" r="290" strokeOpacity=".12" />
+        <g className="spin-slower origin-center [transform-box:fill-box]">
+          <circle cx="300" cy="300" r="230" strokeOpacity=".22" strokeDasharray="3 9" />
+        </g>
+        <circle cx="300" cy="300" r="170" strokeOpacity=".14" />
+        <g className="spin-slow origin-center [transform-box:fill-box]">
+          <circle cx="300" cy="300" r="115" strokeOpacity=".35" strokeDasharray="6 8" />
+        </g>
+      </g>
+    </svg>
   );
 }

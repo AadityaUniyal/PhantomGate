@@ -33,7 +33,7 @@ function Bar({ value, label, swatch, model }: { value: string; label: string; sw
  */
 export function ModelChart() {
   return (
-    <figure className="panel p-5 sm:p-6">
+    <figure className="spectral p-5 sm:p-6">
       <figcaption>
         <p className="text-[15px] font-semibold">Share of package mentions that did not exist</p>
         <p className="mt-1 text-[13px] text-muted">

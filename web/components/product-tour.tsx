@@ -30,7 +30,7 @@ function Chip({ tone, children }: { tone: "safe" | "caution" | "block" | "phanto
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="panel overflow-hidden">
+    <div className="spectral overflow-hidden">
       <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
         <span className="flex gap-1.5" aria-hidden="true">
           <span className="size-2.5 rounded-full bg-border-strong" />

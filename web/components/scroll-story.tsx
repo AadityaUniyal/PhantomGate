@@ -59,7 +59,7 @@ function Panel({ step }: { step: number }) {
   const a = ATTACK[step];
   const g = GATE[step];
   return (
-    <div className="panel overflow-hidden">
+    <div className="spectral overflow-hidden">
       <div className="flex items-center justify-between border-b border-border px-5 py-3">
         <span className="flex items-center gap-2 text-[13px]">
           <a.Icon size={15} strokeWidth={1.5} className="text-block" aria-hidden="true" />

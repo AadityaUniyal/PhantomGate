@@ -50,7 +50,7 @@ export function HeroDemo() {
   const done = step >= LAST;
 
   return (
-    <figure className="panel relative overflow-hidden" aria-label="Animation: an AI assistant recommends a package that does not exist, and a PhantomGate check flags it before it is installed">
+    <figure className="spectral relative overflow-hidden" aria-label="Animation: an AI assistant recommends a package that does not exist, and a PhantomGate check flags it before it is installed">
       <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-[12px] text-muted">
         <span className="flex gap-1.5" aria-hidden="true">
           <span className="size-2.5 rounded-full bg-surface-2" />
