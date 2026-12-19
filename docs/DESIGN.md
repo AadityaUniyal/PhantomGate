@@ -575,80 +575,64 @@ Samples are downloaded only by workers, stored outside the repository (git-ignor
 
 ## 13. Interface design system
 
-### 13.1 Direction: *the precision instrument*
+### 13.1 Direction: *the checkpoint*
 
-PhantomGate should feel like a well-made measuring instrument: calm, exact, dense with real information, and quietly confident. Think of an oscilloscope or a flight instrument panel rather than a "hacker" aesthetic.
+PhantomGate is an inspection post for packages, so the interface borrows from one: paper and ink, ruled forms, ink-stamp verdicts and hazard tape. It replaced an earlier dark "precision instrument" look (violet accent, glows, glass) that, in practice, read as the default style of AI-generated SaaS pages and gave the project no identity of its own.
 
 **Principles**
 
 1. **Data is the decoration.** Real package names, real scores, real timestamps carry the visual interest. No stock photos, padlock illustrations, hooded figures or glowing globes.
-2. **Every pixel earns its place.** Hairline borders instead of heavy shadows; one accent colour; generous whitespace around dense data.
-3. **Motion explains, never performs.** Animation shows *what changed* and *where things came from*. If it doesn't clarify, it goes.
-4. **Trust through honesty.** Every verdict shows its evidence. Uncertain states look uncertain. Empty states say what's missing.
-5. **Keyboard-first, accessible by default.** WCAG 2.2 AA is a requirement, not a polish item.
+2. **One signal colour.** Hazard yellow marks what needs attention: the active page, the primary action, the gate. Everything else is ink on paper.
+3. **Forms have structure.** Heavy ink rules, square corners, numbered sections and stencilled labels; depth comes from hard offset shadows, never blur.
+4. **Motion explains, never performs.** A verdict lands like a stamp; panels arrive where they came from. If it doesn't clarify, it goes.
+5. **Trust through honesty.** Every verdict shows its evidence. Uncertain states look uncertain. Empty states say what's missing.
+6. **Keyboard-first, accessible by default.** WCAG 2.2 AA is a requirement, not a polish item.
 
-**What we will not do:** glassmorphism stacks, gradient blobs, neon glows, emoji in UI, auto-playing carousels, parallax for its own sake, fake metrics or placeholder testimonials.
+**What we will not do:** gradients, glows, glassmorphism, aurora blobs, emoji in UI, auto-playing carousels, parallax for its own sake, fake metrics or placeholder testimonials.
 
 ### 13.2 Colour
 
-Dark theme is the default (developers live in dark editors); light theme is fully supported. Tokens are CSS custom properties consumed by Tailwind.
+Light ("paper") is the default and the theme follows the visitor's system setting until they pick one; dark ("the post at night") is fully supported. Tokens are CSS custom properties in `web/app/globals.css`, consumed by Tailwind.
 
-**Neutrals — dark**
-
-| Token | Value | Use |
-|---|---|---|
-| `--bg` | `#08090B` | Page background |
-| `--surface-1` | `#0E1013` | Cards, panels |
-| `--surface-2` | `#14171B` | Raised elements, hover |
-| `--border` | `#1F2329` | Hairlines (1px) |
-| `--border-strong` | `#2B3038` | Inputs, dividers that must read |
-| `--text` | `#E8EAED` | Primary text |
-| `--text-muted` | `#9BA1A9` | Secondary text (meets AA on `--bg`) |
-| `--text-subtle` | `#6B717A` | Large/decorative only — **not** for body text |
-
-**Neutrals — light**
-
-| Token | Value |
-|---|---|
-| `--bg` | `#FBFBFA` |
-| `--surface-1` | `#FFFFFF` |
-| `--surface-2` | `#F3F4F5` |
-| `--border` | `#E6E7E9` |
-| `--text` | `#0E1013` |
-| `--text-muted` | `#5A6069` |
-
-**Brand and semantic**
-
-| Token | Dark | Light | Meaning |
+| Token | Light | Dark | Use |
 |---|---|---|---|
-| `--accent` / `--phantom` | `#8B85FF` | `#5B55D6` | Brand colour; also the *phantom* verdict — the product's core concept |
-| `--safe` | `#3FB68B` | `#17774F` | Safe |
-| `--caution` | `#E5A43B` | `#8F5D00` | Caution |
-| `--block` | `#F0524F` | `#C9302C` | Block |
-| `--unknown` | `#7C838C` | `#696F78` | Unknown / pending (light was `#6B717A`, 4.47:1 on `--surface-2`; the contrast test caught it) |
+| `--bg` | `#EFEBE0` | `#121110` | Page (paper) |
+| `--surface-1` | `#F8F5EC` | `#1B1A17` | Cards, sheets (card stock) |
+| `--surface-2` | `#E5E0D2` | `#25231F` | Raised elements, hover |
+| `--border` / `--border-strong` | `#D4CDB9` / `#A69D85` | `#2F2C27` / `#4D483F` | Hairlines; inputs and cards |
+| `--ink` | `#16140F` | `#ECE6D8` | Heavy rules (1.5 px) |
+| `--text` | `#16140F` | `#ECE6D8` | Primary text |
+| `--text-muted` / `--text-subtle` | `#57513F` / `#665F4B` | `#AAA394` / `#938C7D` | Secondary and label text; both reach AA |
+| `--signal` | `#F5C400` | `#F5C400` | Hazard yellow, **fills only**; text on it is `#16140F` (11.2:1) |
+| `--accent` / `--phantom` | `#7A5800` | `#F5C400` | The signal as text (deep ochre on paper); also the *phantom* verdict |
+| `--safe` | `#1D6B3A` | `#5CC184` | Safe |
+| `--caution` | `#A34300` | `#FF9A4A` | Caution |
+| `--block` | `#B3261E` | `#FF6A5C` | Block |
+| `--unknown` | `#625C4F` | `#9A9488` | Unknown / pending |
 
-Each semantic colour also has a 12% tint for backgrounds (`--safe-bg`, …). **Colour never carries meaning alone:** every verdict pairs colour with an icon and a text label. All listed text colours reach at least 4.5:1 on their theme's background and surfaces (`--text-subtle` excepted, as noted); this is enforced in CI with an automated contrast test.
+Each semantic colour also has a 13% tint for backgrounds (`--safe-bg`, …). **Colour never carries meaning alone:** every verdict pairs colour with an icon and a text label. Every text colour above reaches at least 4.5:1 on its theme's background and both surfaces, enforced by `web/tests/contrast.test.mjs`.
 
 ### 13.3 Typography
 
 | Role | Typeface | Notes |
 |---|---|---|
-| UI and body | **Geist Sans** | Neutral, precise, excellent at small sizes |
-| Code, package names, numbers | **Geist Mono** | Tabular figures; every package name is *always* set in mono — a systematic rule that makes names instantly recognisable |
-| Editorial accents | **Instrument Serif** (italic) | Used sparingly — one word in the hero, section kickers — for a refined, human counterpoint |
+| Display: headings, numbers, stamps | **Archivo**, width 72, weight 800 | Condensed industrial type; page titles in capitals, section titles in sentence case |
+| UI and body | **IBM Plex Sans** | Plain and legible, with an engineering-document character |
+| Code, package names, labels | **IBM Plex Mono** | Every package name is *always* set in mono; small capitals-and-tracking labels mark form fields and section codes |
 
-All three are free under the SIL Open Font License, self-hosted via `next/font` (no layout shift, no third-party requests).
+All three are free under the SIL Open Font License, self-hosted via `next/font` (no layout shift, no third-party requests at runtime).
 
-**Type scale** (px / line-height): `12/16` caption · `13/20` UI small · `14/22` UI · `16/26` body · `18/28` lead · `22/30` h4 · `28/36` h3 · `36/44` h2 · `48/56` h1 · `64/68` display. Headings use tracking `-0.02em`; mono uses `0`. Numbers in tables and scores use `font-variant-numeric: tabular-nums`.
+Numbers in stats, tables and scores use `font-variant-numeric: tabular-nums`.
 
 ### 13.4 Space, grid and shape
 
 - **Spacing:** 4 px base; scale `4, 8, 12, 16, 24, 32, 48, 64, 96, 128`.
-- **Grid:** 12 columns, 1200 px max content width, 24 px gutters; dashboard uses a 240 px sidebar + fluid content.
-- **Radius:** `6` controls · `10` cards · `14` dialogs. Badges are pill-shaped.
-- **Elevation:** on dark, depth comes from surface steps and a 1px top inner highlight (`inset 0 1px 0 rgb(255 255 255 / 0.04)`), not drop shadows. Shadows are reserved for overlays (menus, dialogs, command palette).
-- **Texture:** a faint dot grid (≤ 4% opacity) behind the hero only. Nowhere else.
-- **Icons:** Lucide, 1.5 px stroke, 16/20 px sizes, always optically aligned with text.
+- **Grid:** 1200 px max content width; the app uses a 244 px ruled sidebar + fluid content.
+- **Radius:** 1–3 px everywhere. Forms have corners.
+- **Elevation:** hard offset shadows in ink (`5px 5px 0`) on sheets and the primary button; no blur.
+- **Texture:** a fixed paper grain over the page, graph paper behind the hero and empty states, hazard tape at the top of the header and around the closing call to action.
+- **Verdicts:** inline as square ruled labels; at the moment of decision as a rotated ink stamp with a speckled mask.
+- **Icons:** Lucide, 1.75–2 px stroke, 16/20 px sizes.
 
 ### 13.5 Motion system
 
