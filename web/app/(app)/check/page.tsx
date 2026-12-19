@@ -23,21 +23,21 @@ export default function CheckPage() {
 
       <div className="mt-12 grid gap-6 text-[14px] leading-[22px] text-muted md:grid-cols-3">
         <div>
-          <h2 className="font-medium text-text">What gets sent</h2>
+          <h2 className="display text-[20px] uppercase text-text">What gets sent</h2>
           <p className="mt-1">
             Your text is read in this browser. Only the package names go to the server, up to 50 at a time, and PhantomGate
             stores none of them.
           </p>
         </div>
         <div>
-          <h2 className="font-medium text-text">What the result means</h2>
+          <h2 className="display text-[20px] uppercase text-text">What the result means</h2>
           <p className="mt-1">
             <em>Phantom</em>: the name does not exist. <em>Exists</em>: it does, but PhantomGate has not analysed it. A verdict
             badge means PhantomGate analysed it.
           </p>
         </div>
         <div>
-          <h2 className="font-medium text-text">What it does not do</h2>
+          <h2 className="display text-[20px] uppercase text-text">What it does not do</h2>
           <p className="mt-1">
             It does not read lockfiles, follow <code className="font-mono">-r</code> includes or score metadata. For that, run{" "}
             <code className="font-mono text-text">phantomgate scan</code> in your project.

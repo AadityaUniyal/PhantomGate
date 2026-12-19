@@ -32,7 +32,7 @@ export default async function PhantomsPage() {
         </div>
       )}
 
-      <h2 className="mt-12 text-[22px] font-semibold leading-[30px]">Registered phantoms</h2>
+      <h2 className="display mt-12 text-[28px] uppercase leading-8">Registered phantoms</h2>
       <div className="mt-4">
         {!phantoms ? (
           <ServiceDown />
@@ -40,7 +40,7 @@ export default async function PhantomsPage() {
           <EmptyState title="None registered so far">
             None of the {p ? number(p.watched) : ""} watched names has been registered on PyPI or npm. When one is, it
             appears here and in the live feed, and its code is analysed. How the names were found:{" "}
-            <a className="text-accent underline" href={`${REPO_URL}/blob/main/harvester/RESULTS.md`}>
+            <a className="link" href={`${REPO_URL}/blob/main/harvester/RESULTS.md`}>
               harvest results
             </a>
             .

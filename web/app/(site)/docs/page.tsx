@@ -58,7 +58,7 @@ export default function DocsPage() {
           <ul className="grid gap-2 border-l border-border">
             {TOC.map((t) => (
               <li key={t.id}>
-                <a href={`#${t.id}`} className="-ml-px block border-l border-transparent pl-4 text-muted hover:border-accent hover:text-text">
+                <a href={`#${t.id}`} className="-ml-px block border-l border-transparent pl-4 text-muted hover:border-ink hover:text-text">
                   {t.label}
                 </a>
               </li>
@@ -68,11 +68,11 @@ export default function DocsPage() {
       </aside>
 
       <article className="min-w-0 max-w-3xl">
-        <p className="font-serif text-[18px] italic text-accent">Use it</p>
-        <h1 className="mt-2 text-[36px] font-semibold leading-[44px]">Docs</h1>
+        <p className="label">Use it</p>
+        <h1 className="display mt-3 text-[56px] uppercase leading-[0.95] sm:text-[72px]">Docs</h1>
         <p className="mt-3 text-muted">
           PhantomGate runs in three places: in the browser on the{" "}
-          <Link href="/check" className="text-accent underline">
+          <Link href="/check" className="link">
             Check
           </Link>{" "}
           page, in your terminal as a CLI, and in CI as a GitHub Action. The CLI and the Action do the full check; the browser
@@ -192,11 +192,11 @@ export default function DocsPage() {
 
         <p className="mt-16 text-[14px] text-muted">
           More detail in the{" "}
-          <a className="text-accent underline" href={`${REPO_URL}/blob/main/cli/README.md`}>
+          <a className="link" href={`${REPO_URL}/blob/main/cli/README.md`}>
             CLI README
           </a>{" "}
           and the{" "}
-          <a className="text-accent underline" href={`${REPO_URL}/blob/main/docs/DESIGN.md`}>
+          <a className="link" href={`${REPO_URL}/blob/main/docs/DESIGN.md`}>
             design document
           </a>
           .
@@ -209,7 +209,7 @@ export default function DocsPage() {
 function DocSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 pt-12">
-      <h2 id={`${id}-h`} className="text-[22px] font-semibold leading-[30px]">
+      <h2 id={`${id}-h`} className="display text-[28px] uppercase leading-8">
         <a href={`#${id}`} className="hover:underline">
           {title}
         </a>

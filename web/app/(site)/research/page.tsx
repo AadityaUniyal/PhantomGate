@@ -35,12 +35,12 @@ export default async function ResearchPage() {
 
   return (
     <div className="mx-auto max-w-[1200px] px-6 pt-12">
-      <p className="font-serif text-[18px] italic text-accent">Method, results, limits</p>
-      <h1 className="mt-2 text-[36px] font-semibold leading-[44px]">Research</h1>
+      <p className="label">Method, results, limits</p>
+      <h1 className="display mt-3 text-[56px] uppercase leading-[0.95] sm:text-[72px]">Research</h1>
       <p className="mt-3 max-w-2xl text-muted">
         PhantomGate started as a question: do the models people code with actually invent packages, and could anyone exploit
         it? This page sums up what we measured and how. The full write-up, with every caveat, is in{" "}
-        <a className="text-accent underline" href={RESULTS_URL}>
+        <a className="link" href={RESULTS_URL}>
           harvester/RESULTS.md
         </a>
         .
@@ -164,7 +164,7 @@ export default async function ResearchPage() {
             <p className="mt-3">
               <strong className="text-text">Not measured yet: detection of real malware.</strong> The tests use inert synthetic
               samples, which show the rules fire but say nothing about recall.{" "}
-              <a className="text-accent underline" href={ANALYZER_URL}>
+              <a className="link" href={ANALYZER_URL}>
                 Analyzer details
               </a>
             </p>
@@ -210,7 +210,7 @@ export default async function ResearchPage() {
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 pt-16">
-      <h2 id={`${id}-h`} className="mb-5 text-[24px] font-semibold leading-8">
+      <h2 id={`${id}-h`} className="display mb-5 border-b-[1.5px] border-ink pb-2 text-[30px] uppercase leading-8">
         {title}
       </h2>
       {children}
@@ -243,8 +243,8 @@ function FunnelBar({ label, value, of, tone }: { label: string; value: number; o
         <span>{label}</span>
         <span className="font-mono tabular">{value}</span>
       </div>
-      <div className="h-3 rounded-full bg-surface-2" aria-hidden="true">
-        <div className={`h-3 rounded-full ${tone}`} style={{ width: `${(100 * value) / of}%` }} />
+      <div className="h-3 bg-surface-2" aria-hidden="true">
+        <div className={`h-3 ${tone}`} style={{ width: `${(100 * value) / of}%` }} />
       </div>
     </div>
   );

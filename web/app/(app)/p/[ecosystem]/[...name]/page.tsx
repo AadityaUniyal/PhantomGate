@@ -44,7 +44,7 @@ function Header({ eco, name, children }: { eco: Ecosystem; name: string; childre
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <EcosystemChip ecosystem={eco} />
-      <h1 className="min-w-0 break-all font-mono text-[28px] leading-9 tracking-normal">{name}</h1>
+      <h1 className="min-w-0 break-all font-mono text-[30px] font-semibold leading-9 tracking-tight">{name}</h1>
       {children}
     </header>
   );
@@ -69,7 +69,7 @@ function Report({ pkg }: { pkg: PackageReport }) {
           {v ? (
             <section className="panel p-6" aria-labelledby="verdict-h">
               <div className="flex items-baseline justify-between gap-4">
-                <h2 id="verdict-h" className="text-[18px] font-semibold">Verdict</h2>
+                <h2 id="verdict-h" className="display text-[24px] uppercase leading-7">Verdict</h2>
                 <span className="font-mono text-[13px] text-muted">{v.engine_version}</span>
               </div>
               <p className="mt-2 text-muted">
@@ -90,7 +90,7 @@ function Report({ pkg }: { pkg: PackageReport }) {
 
           {pkg.signals.length > 0 && (
             <section className="panel p-6" aria-labelledby="signals-h">
-              <h2 id="signals-h" className="text-[18px] font-semibold">Evidence</h2>
+              <h2 id="signals-h" className="display text-[24px] uppercase leading-7">Evidence</h2>
               <ul className="mt-4 divide-y divide-border">
                 {pkg.signals.map((s, i) => (
                   <li key={i} className="py-3">
@@ -116,7 +116,7 @@ function Report({ pkg }: { pkg: PackageReport }) {
 
         <aside className="space-y-6">
           <section className="panel p-5" aria-labelledby="timeline-h">
-            <h2 id="timeline-h" className="text-[15px] font-semibold">Timeline</h2>
+            <h2 id="timeline-h" className="label text-text">Timeline</h2>
             <ol className="mt-3 space-y-3 border-l border-border-strong pl-4 text-[14px]">
               {phantom?.first_harvested_at && (
                 <TimelineItem iso={phantom.first_harvested_at} label="Invented by AI models"
@@ -131,19 +131,19 @@ function Report({ pkg }: { pkg: PackageReport }) {
           </section>
 
           <section className="panel p-5" aria-labelledby="facts-h">
-            <h2 id="facts-h" className="text-[15px] font-semibold">Registry facts</h2>
+            <h2 id="facts-h" className="label text-text">Registry facts</h2>
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
               <Fact label="Latest version" value={pkg.latest_version} mono />
               <Fact label="Maintainers" value={pkg.maintainer_count?.toString()} mono />
               <Fact label="Weekly downloads" value={pkg.weekly_downloads != null ? number(pkg.weekly_downloads) : null} mono />
-              <Fact label="Repository" value={pkg.repository_url ? <a className="break-all text-accent underline" href={pkg.repository_url} rel="nofollow noopener">{pkg.repository_url}</a> : null} />
+              <Fact label="Repository" value={pkg.repository_url ? <a className="link break-all" href={pkg.repository_url} rel="nofollow noopener">{pkg.repository_url}</a> : null} />
               <Fact label="Last checked" value={pkg.last_checked_at ? absoluteTime(pkg.last_checked_at) : null} />
             </dl>
           </section>
 
           {versions.length > 0 && (
             <section className="panel p-5" aria-labelledby="versions-h">
-              <h2 id="versions-h" className="text-[15px] font-semibold">Versions analysed</h2>
+              <h2 id="versions-h" className="label text-text">Versions analysed</h2>
               <ul className="mt-3 space-y-2 text-[14px]">
                 {versions.map((ver) => (
                   <li key={ver.version} className="flex flex-wrap items-baseline gap-x-3">
@@ -231,7 +231,7 @@ function Unanalysed({
       <Header eco={eco} name={name}>
         {missing && <VerdictBadge level="phantom" size="lg" />}
         {exists && (
-          <span className="rounded-full border border-border-strong px-2.5 py-0.5 font-mono text-[12px] uppercase tracking-wide text-muted">
+          <span className="border border-ink px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide">
             exists · not analysed
           </span>
         )}
@@ -246,7 +246,7 @@ function Unanalysed({
         {serviceDown && <ServiceDown />}
         {missing ? (
           <section className="panel p-6">
-            <h2 className="text-[18px] font-semibold">No package with this name exists on {reg}</h2>
+            <h2 className="display text-[24px] uppercase leading-7">No package with this name exists on {reg}</h2>
             <p className="mt-2 text-muted">
               If an AI assistant suggested it, the name may be invented. Don&rsquo;t install a similar-looking name instead:
               check what the code actually needs, and prefer an established package you can verify.
@@ -256,7 +256,7 @@ function Unanalysed({
         ) : exists && facts ? (
           <>
             <section className="panel p-6">
-              <h2 className="text-[18px] font-semibold">From the {reg} registry</h2>
+              <h2 className="display text-[24px] uppercase leading-7">From the {reg} registry</h2>
               <dl className="mt-4 grid grid-cols-[minmax(0,10rem)_1fr] gap-x-6 gap-y-2.5 text-[14px]">
                 <Fact label="Latest version" value={facts.latestVersion} mono />
                 {eco === "pypi" && (
@@ -278,7 +278,7 @@ function Unanalysed({
                   label="Source"
                   value={
                     facts.repositoryUrl ? (
-                      <a href={facts.repositoryUrl} className="break-all text-accent hover:underline">
+                      <a href={facts.repositoryUrl} className="link break-all">
                         {facts.repositoryUrl.replace(/^https?:\/\//, "")}
                       </a>
                     ) : null
@@ -300,7 +300,7 @@ function Unanalysed({
               )}
             </section>
             <section className="panel p-6">
-              <h2 className="text-[16px] font-semibold">Facts, not a verdict</h2>
+              <h2 className="display text-[20px] uppercase leading-6">Facts, not a verdict</h2>
               <p className="mt-2 text-[14px] leading-6 text-muted">
                 PhantomGate analyses the packages linked to AI-invented names. This one is a real, published package, and a
                 clean-looking profile does not prove its code is safe. The CLI scores these same signals (age, release
@@ -311,7 +311,7 @@ function Unanalysed({
           </>
         ) : (
           <section className="panel p-6">
-            <h2 className="text-[18px] font-semibold">
+            <h2 className="display text-[24px] uppercase leading-7">
               {exists ? `It exists on ${reg}, but its details could not be read right now` : `${reg} could not be reached`}
             </h2>
             <p className="mt-2 text-muted">The CLI retries and gives a scored verdict:</p>

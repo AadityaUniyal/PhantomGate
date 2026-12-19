@@ -58,7 +58,7 @@ export default async function DashboardPage() {
           <section className="panel mt-6 p-5" aria-labelledby="hb-h">
             <div className="flex flex-wrap items-start gap-3">
               <div>
-                <h2 id="hb-h" className="font-semibold">
+                <h2 id="hb-h" className="display text-[22px] uppercase leading-7 tracking-[0.02em]">
                   Watcher heartbeat
                 </h2>
                 <p className="mt-0.5 text-[13px] text-muted">
@@ -67,7 +67,7 @@ export default async function DashboardPage() {
                 </p>
               </div>
               <span
-                className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium ${
+                className={`ml-auto inline-flex items-center gap-1.5 border-[1.5px] border-current px-2 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] ${
                   healthy ? "bg-[var(--safe-bg)] text-safe" : "bg-[var(--caution-bg)] text-caution"
                 }`}
               >
@@ -92,7 +92,7 @@ export default async function DashboardPage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <section className="panel p-5" aria-labelledby="eco-h">
-              <h2 id="eco-h" className="font-semibold">
+              <h2 id="eco-h" className="display text-[22px] uppercase leading-7 tracking-[0.02em]">
                 Where the invented names point
               </h2>
               <p className="mb-5 mt-0.5 text-[13px] text-muted">Which registry the models told people to install from.</p>
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
               />
             </section>
             <section className="panel p-5" aria-labelledby="claim-h">
-              <h2 id="claim-h" className="font-semibold">
+              <h2 id="claim-h" className="display text-[22px] uppercase leading-7 tracking-[0.02em]">
                 Could someone register them?
               </h2>
               <p className="mb-5 mt-0.5 text-[13px] text-muted">Registry rules already protect some names; the rest are open targets.</p>
@@ -120,7 +120,7 @@ export default async function DashboardPage() {
           </div>
 
           <section className="panel mt-6 p-5" aria-labelledby="an-h">
-            <h2 id="an-h" className="font-semibold">
+            <h2 id="an-h" className="display text-[22px] uppercase leading-7 tracking-[0.02em]">
               Analysis
             </h2>
             <p className="mt-0.5 text-[13px] text-muted">
@@ -149,10 +149,10 @@ export default async function DashboardPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section aria-labelledby="al-h">
           <div className="mb-3 flex items-center">
-            <h2 id="al-h" className="font-semibold">
+            <h2 id="al-h" className="display text-[22px] uppercase leading-7 tracking-[0.02em]">
               Latest alerts
             </h2>
-            <Link href="/feed" className="ml-auto inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+            <Link href="/feed" className="ml-auto inline-flex items-center gap-1 text-[13px] link">
               Live feed <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </div>
@@ -169,7 +169,7 @@ export default async function DashboardPage() {
           )}
         </section>
         <section className="panel p-5" aria-labelledby="qa-h">
-          <h2 id="qa-h" className="font-semibold">
+          <h2 id="qa-h" className="display text-[22px] uppercase leading-7 tracking-[0.02em]">
             Check something
           </h2>
           <p className="mt-0.5 text-[13px] text-muted">One package, or a whole file.</p>

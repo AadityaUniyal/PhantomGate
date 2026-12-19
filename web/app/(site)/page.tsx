@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, GitPullRequest, Package, SquareTerminal, Boxes } from "lucide-react";
+import { ArrowDown, ArrowRight, Boxes, GitPullRequest, Package, SquareTerminal } from "lucide-react";
+import { Stamp } from "@/components/verdict";
 import { AlertRow } from "@/components/alerts";
 import { HeroDemo } from "@/components/hero-demo";
 import { SearchBox } from "@/components/search-box";
@@ -54,86 +55,89 @@ export default async function Home() {
   return (
     <>
       {/* Prologue */}
-      <section className="aurora grain -mt-[68px] overflow-hidden pt-[68px]">
-        <div className="dot-grid dot-fade pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-        <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-6 pb-14 pt-16 sm:pt-24 lg:grid-cols-[1.05fr_1fr]">
+      <section className="grid-paper border-b-[1.5px] border-ink">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 pb-14 pt-12 sm:pt-16 lg:grid-cols-[1.08fr_1fr]">
           <div>
             <Link
               href="/feed"
-              className="rise inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface-1/70 py-1 pl-2 pr-3 text-[13px] text-muted backdrop-blur transition-colors hover:border-accent/60 hover:text-text"
+              className="rise inline-flex items-stretch border-[1.5px] border-ink bg-surface-1 text-[12px] font-medium uppercase tracking-[0.08em] transition-colors hover:bg-surface-2"
             >
-              <LiveIndicator label="" />
-              Watching PyPI and npm every 30 minutes
-              <ArrowRight size={13} aria-hidden="true" />
+              <span className="flex items-center gap-2 bg-ink px-2.5 text-bg">
+                <LiveIndicator label="" /> Live
+              </span>
+              <span className="flex items-center gap-1.5 px-2.5 py-1">
+                Watching PyPI and npm every 30 minutes <ArrowRight size={12} aria-hidden="true" />
+              </span>
             </Link>
-            <p className="rise rise-1 mt-7 font-serif text-[22px] italic leading-7 text-muted">Your AI suggested a package.</p>
-            <h1 className="rise rise-2 mt-3 text-[48px] font-semibold leading-[52px] tracking-[-0.035em] sm:text-[68px] sm:leading-[70px]">
-              Does it{" "}
-              <span className="ghost-text pr-1 font-serif text-[1.12em] font-normal italic tracking-normal">exist</span> —
-              <br className="hidden sm:block" /> and should it?
+            <p className="rise rise-1 mt-8 font-mono text-[13px] uppercase tracking-[0.12em] text-muted">
+              Your AI suggested a package.
+            </p>
+            <h1 className="display rise rise-2 mt-3 text-[52px] uppercase leading-[0.9] sm:text-[88px]">
+              Does it <span className="highlight">exist?</span>
+              <br /> And should it?
             </h1>
-            <p className="rise rise-3 mt-6 max-w-xl text-[18px] leading-7 text-muted">
+            <p className="rise rise-3 mt-7 max-w-xl text-[18px] leading-7 text-muted">
               AI assistants sometimes recommend packages that were never published. Attackers can register those names and
               wait. PhantomGate finds the names first, watches for anyone claiming them, and stops them before{" "}
-              <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[15px] text-text">install</code> runs.
+              <code className="border border-border-strong bg-surface-1 px-1.5 py-0.5 font-mono text-[15px] text-text">install</code>{" "}
+              runs.
             </p>
-            <div className="rise rise-4 mt-9">
+            <div className="rise rise-4 mt-9 max-w-xl">
+              <p className="label mb-2">Declare a package</p>
               <SearchBox large />
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted">
-                Try
+              <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px] text-muted">
+                <span className="label">Try</span>
                 {EXAMPLES.map((e) => (
                   <Link
                     key={e.href}
                     href={e.href}
-                    className="rounded-md border border-border bg-surface-1/60 px-2 py-0.5 font-mono text-[12px] text-text/90 transition-colors hover:border-accent/60"
+                    className="border border-ink bg-surface-1 px-2 py-0.5 font-mono text-[12px] text-text transition-colors hover:bg-signal hover:text-on-signal"
                   >
                     {e.label}
                   </Link>
                 ))}
-                <span aria-hidden="true">·</span>
-                <Link href="/check" className="text-accent hover:underline">
-                  or check a whole file
+                <span aria-hidden="true">/</span>
+                <Link href="/check" className="link text-text">
+                  check a whole file
                 </Link>
               </p>
             </div>
           </div>
-          <div className="rise rise-3 under-glow">
+          <div className="rise rise-3">
             <HeroDemo />
           </div>
         </div>
 
         {/* Where it works: only the integrations that exist (CLI README, action.yml). */}
-        <div className="mx-auto max-w-[1200px] px-6 pb-10">
-          <div className="beam" aria-hidden="true" />
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-4 pt-7 text-[14px] text-muted sm:grid-cols-4">
-            {WORKS_WITH.map(({ Icon, label, note }) => (
-              <li key={label} className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-1/70 text-text" aria-hidden="true">
-                  <Icon size={16} strokeWidth={1.5} />
-                </span>
+        <div className="border-t-[1.5px] border-ink bg-surface-1">
+          <ul className="mx-auto grid max-w-[1200px] grid-cols-2 sm:grid-cols-4">
+            {WORKS_WITH.map(({ Icon, label, note }, i) => (
+              <li
+                key={label}
+                className={`flex items-center gap-3 px-6 py-5 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} border-border-strong`}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
                 <span className="leading-5">
-                  <span className="block text-text">{label}</span>
-                  <span className="text-[12px]">{note}</span>
+                  <span className="display block text-[18px] uppercase tracking-[0.03em]">{label}</span>
+                  <span className="text-[12px] text-muted">{note}</span>
                 </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <nav
-          aria-label="Story"
-          className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-2 px-6 pb-8 text-[13px] text-muted"
-        >
-          <ArrowDown size={14} strokeWidth={1.5} aria-hidden="true" className="mr-1" />
-          {CHAPTERS.map((c, i) => (
-            <a
-              key={c.id}
-              href={`#${c.id}`}
-              className="rounded-full border border-border bg-surface-1/50 px-3 py-1 transition-colors hover:border-accent/50 hover:text-text"
-            >
-              <span className="font-mono text-accent tabular">0{i + 1}</span> {c.label}
-            </a>
-          ))}
+        <nav aria-label="Story" className="border-t border-border-strong">
+          <ol className="mx-auto grid max-w-[1200px] grid-cols-2 sm:grid-cols-4">
+            {CHAPTERS.map((c, i) => (
+              <li key={c.id} className={`${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""} border-border-strong`}>
+                <a href={`#${c.id}`} className="group flex items-baseline gap-3 px-6 py-3 transition-colors hover:bg-signal hover:text-on-signal">
+                  <span className="font-mono text-[12px] tabular text-muted group-hover:text-on-signal">0{i + 1}</span>
+                  <span className="text-[13px] font-medium uppercase tracking-[0.08em]">{c.label}</span>
+                  <ArrowDown size={13} aria-hidden="true" className="ml-auto opacity-50" />
+                </a>
+              </li>
+            ))}
+          </ol>
         </nav>
       </section>
 
@@ -147,7 +151,7 @@ export default async function Home() {
           <>
             Spracklen et al. generated 576,000 code samples with 16 models and showed that these{" "}
             <em className="text-text">package hallucinations</em> are a new kind of package-confusion attack (
-            <a className="text-accent underline" href="https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen">
+            <a className="link" href="https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen">
               USENIX Security 2025
             </a>
             ). We wanted to see it for ourselves, so we ran 60 coding prompts through three small local models.
@@ -178,7 +182,7 @@ export default async function Home() {
         <p className="mt-8 max-w-2xl text-[13px] leading-5 text-muted">
           Three 3–4B quantised models, 3 samples per prompt, checked on 17 Dec 2026. These rates describe that setup only and
           should not be compared with figures for larger hosted models.{" "}
-          <a className="text-accent underline" href={RESULTS_URL}>
+          <a className="link" href={RESULTS_URL}>
             Method and limits
           </a>
         </p>
@@ -219,9 +223,9 @@ export default async function Home() {
         )}
 
         <div className="mt-10 flex flex-wrap items-end gap-4">
-          <h3 className="text-[20px] font-semibold">Latest alerts</h3>
+          <h3 className="display text-[24px] uppercase">Latest alerts</h3>
           <LiveIndicator label="Watching PyPI and npm" />
-          <Link href="/feed" className="ml-auto inline-flex items-center gap-1 text-[14px] text-accent hover:underline">
+          <Link href="/feed" className="ml-auto inline-flex items-center gap-1 text-[14px] link">
             Open the live feed <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>
@@ -256,46 +260,38 @@ export default async function Home() {
 
       {/* Epilogue: the gate */}
       <section className="reveal mx-auto max-w-[1200px] px-6 pt-32">
-        <div className="spectral aurora grain relative overflow-hidden px-6 py-16 text-center sm:px-12 sm:py-20">
-          <Gate />
-          <p className="relative font-serif text-[20px] italic text-accent">Before you press enter</p>
-          <h2 className="relative mx-auto mt-3 max-w-2xl text-[34px] font-semibold leading-[42px] sm:text-[44px] sm:leading-[52px]">
-            Got a name from an AI? <span className="text-muted">Check it before you install it.</span>
-          </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-muted">
-            It takes a second and needs no account. Got a whole file?{" "}
-            <Link href="/check" className="text-accent hover:underline">
-              Check all of it
-            </Link>
-            .
-          </p>
-          <div className="relative mx-auto mt-8 flex max-w-xl justify-center text-left">
-            <SearchBox large />
+        <div className="sheet overflow-hidden">
+          <div className="hazard h-3" aria-hidden="true" />
+          <div className="grid gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+            <div>
+              <p className="label">Before you press enter</p>
+              <h2 className="display mt-3 text-[44px] uppercase leading-[0.92] sm:text-[60px]">
+                Got a name from an AI? Check it first.
+              </h2>
+              <p className="mt-4 max-w-md text-muted">
+                It takes a second and needs no account. Got a whole file?{" "}
+                <Link href="/check" className="link text-text">
+                  Check all of it
+                </Link>
+                .
+              </p>
+            </div>
+            <div>
+              <p className="label mb-2">Declare a package</p>
+              <SearchBox large />
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <span className="label w-full">The four verdicts</span>
+                <Stamp level="safe" />
+                <Stamp level="caution" />
+                <Stamp level="block" />
+                <Stamp level="phantom" />
+              </div>
+            </div>
           </div>
+          <div className="hazard h-3" aria-hidden="true" />
         </div>
       </section>
     </>
   );
 }
 
-/** Concentric dashed rings behind the closing call to action: the gate. */
-function Gate() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 600 600"
-      className="pointer-events-none absolute left-1/2 top-1/2 -z-0 w-[760px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60"
-    >
-      <g fill="none" stroke="var(--accent)">
-        <circle cx="300" cy="300" r="290" strokeOpacity=".12" />
-        <g className="spin-slower origin-center [transform-box:fill-box]">
-          <circle cx="300" cy="300" r="230" strokeOpacity=".22" strokeDasharray="3 9" />
-        </g>
-        <circle cx="300" cy="300" r="170" strokeOpacity=".14" />
-        <g className="spin-slow origin-center [transform-box:fill-box]">
-          <circle cx="300" cy="300" r="115" strokeOpacity=".35" strokeDasharray="6 8" />
-        </g>
-      </g>
-    </svg>
-  );
-}
