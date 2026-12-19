@@ -12,8 +12,9 @@ export const metadata: Metadata = {
     "PhantomGate finds the package names AI models invent, watches PyPI and npm for anyone registering them, and stops risky dependencies before install runs.",
 };
 
-// Applied before first paint so the page never flashes the wrong theme.
-const themeScript = `try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){}`;
+// Applied before first paint so the page never flashes the wrong theme. A theme the visitor
+// picked with the toggle wins; otherwise follow the system setting, and keep following it.
+const themeScript = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),s=function(){var t=localStorage.getItem("theme");d.dataset.theme=t==="light"||t==="dark"?t:m.matches?"light":"dark"};s();m.addEventListener("change",s)}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

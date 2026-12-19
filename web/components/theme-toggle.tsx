@@ -11,7 +11,8 @@ export function ThemeToggle() {
   }, []);
 
   function toggle() {
-    const next = theme === "light" ? "dark" : "light";
+    // Read the live value: the system setting may have changed it since the last render.
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem("theme", next);
