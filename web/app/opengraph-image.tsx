@@ -1,100 +1,107 @@
 import { ImageResponse } from "next/og";
 
-// The link preview every page inherits (LinkedIn, X, Slack, WhatsApp…). Static, so it is built
-// once. Like the site, it shows an invented name only as a redaction bar.
+// The link preview every page inherits (LinkedIn, X, Slack, WhatsApp…), in the site's
+// Checkpoint style: paper, ink, hazard tape and a stamp. Static, so it is built once. Like
+// the site, it shows an invented name only as a redaction bar.
 
-export const alt = "PhantomGate: an AI suggested a package that does not exist, and PhantomGate flags it before install.";
+export const alt = "PhantomGate: an AI suggested a package that does not exist, and PhantomGate stamps it before install.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const BG = "#08090b";
-const SURFACE = "#0e1013";
-const BORDER = "#2b3038";
-const TEXT = "#e8eaed";
-const MUTED = "#9ba1a9";
-const ACCENT = "#8b85ff";
+const PAPER = "#efebe0";
+const CARD = "#f8f5ec";
+const INK = "#16140f";
+const MUTED = "#57513f";
+const SIGNAL = "#f5c400";
+const STAMP = "#7a5800";
 
-function Bar({ w }: { w: number }) {
-  return <div style={{ width: w, height: 22, borderRadius: 4, background: "#c9ccd1", marginLeft: 12 }} />;
+const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789?.:$ ";
+
+/** Condensed Archivo 800, cut down to plain Latin letters. Falls back to the default font. */
+async function display(): Promise<ArrayBuffer | null> {
+  try {
+    const css = await (
+      await fetch(`https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,800&text=${encodeURIComponent(CHARS)}`)
+    ).text();
+    const url = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
+    return url ? await (await fetch(url)).arrayBuffer() : null;
+  } catch {
+    return null;
+  }
 }
 
-export default function Image() {
+function Hazard() {
+  return (
+    <div
+      style={{
+        height: 22,
+        width: "100%",
+        display: "flex",
+        backgroundImage: `repeating-linear-gradient(-45deg, ${SIGNAL} 0px, ${SIGNAL} 18px, ${INK} 18px, ${INK} 36px)`,
+      }}
+    />
+  );
+}
+
+export default async function Image() {
+  const font = await display();
+  const head = font ? "Archivo" : "sans-serif";
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          background: BG,
-          backgroundImage: `radial-gradient(${BORDER} 1px, transparent 1px)`,
-          backgroundSize: "28px 28px",
-          padding: "64px 72px",
-          color: TEXT,
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: PAPER, color: INK, fontFamily: head }}>
+        <Hazard />
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "44px 64px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div style={{ width: 46, height: 46, background: SIGNAL, border: `3px solid ${INK}`, display: "flex", alignItems: "center", paddingLeft: 7 }}>
+              <div style={{ width: 7, height: 28, background: INK }} />
+              <div style={{ width: 24, height: 9, background: INK }} />
+            </div>
+            <div style={{ fontSize: 36, fontWeight: 800, letterSpacing: 1, fontFamily: head }}>PHANTOMGATE</div>
+            <div style={{ marginLeft: "auto", fontSize: 20, letterSpacing: 5, color: MUTED }}>INSPECTION POST</div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ fontSize: 26, letterSpacing: 5, color: MUTED }}>YOUR AI SUGGESTED A PACKAGE.</div>
+            <div style={{ display: "flex", fontSize: 112, fontWeight: 800, lineHeight: 0.95, marginTop: 14, fontFamily: head }}>
+              DOES IT&nbsp;<span style={{ background: SIGNAL, padding: "0 10px" }}>EXIST?</span>
+            </div>
+            <div style={{ display: "flex", fontSize: 112, fontWeight: 800, lineHeight: 0.95, fontFamily: head }}>AND SHOULD IT?</div>
+          </div>
+
           <div
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              border: `3px solid ${ACCENT}`,
               display: "flex",
               alignItems: "center",
-              justifyContent: "center",
+              background: CARD,
+              border: `3px solid ${INK}`,
+              boxShadow: `8px 8px 0 ${INK}`,
+              padding: "22px 28px",
+              fontSize: 30,
             }}
           >
-            <div style={{ width: 16, height: 16, borderRadius: 8, border: `3px dashed ${ACCENT}` }} />
-          </div>
-          <div style={{ fontSize: 30, fontWeight: 600 }}>PhantomGate</div>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 30, color: ACCENT, fontStyle: "italic" }}>Your AI suggested a package.</div>
-          <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.1, marginTop: 10, letterSpacing: -1.5 }}>
-            Does it exist — and should it?
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            background: SURFACE,
-            border: `1px solid ${BORDER}`,
-            borderRadius: 14,
-            padding: "26px 30px",
-            fontFamily: "monospace",
-            fontSize: 26,
-            gap: 14,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center" }}>
             <span style={{ color: MUTED }}>$&nbsp;</span>phantomgate check npm:
-            <Bar w={220} />
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <span
+            <div style={{ width: 230, height: 24, background: INK, marginLeft: 12 }} />
+            <div
               style={{
-                color: ACCENT,
-                border: `2px solid ${ACCENT}`,
-                borderRadius: 999,
-                padding: "2px 14px",
-                fontSize: 20,
-                letterSpacing: 2,
+                marginLeft: "auto",
+                display: "flex",
+                color: STAMP,
+                border: `5px solid ${STAMP}`,
+                padding: "6px 18px",
+                fontSize: 30,
+                fontWeight: 800,
+                letterSpacing: 3,
+                fontFamily: head,
+                transform: "rotate(-6deg)",
               }}
             >
               PHANTOM
-            </span>
-            <span style={{ color: MUTED }}>does not exist · anyone could register it · exit 1</span>
+            </div>
           </div>
         </div>
+        <Hazard />
       </div>
     ),
-    size,
+    { ...size, fonts: font ? [{ name: "Archivo", data: font, weight: 800, style: "normal" }] : undefined },
   );
 }
