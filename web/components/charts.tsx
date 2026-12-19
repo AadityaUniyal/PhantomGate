@@ -44,7 +44,20 @@ export function SplitBar({ segments, title }: { segments: Segment[]; title: stri
  * The watcher's heartbeat over the last `hours`: one bar per run, placed by time, so a missed
  * schedule shows up as a gap. Height is names checked; colour is the run's state, with a label.
  */
-export function Heartbeat({ runs, hours = 24, now, expectedEveryMin = 30 }: { runs: WatchRun[]; hours?: number; now: number; expectedEveryMin?: number }) {
+export function Heartbeat({
+  runs,
+  hours = 24,
+  now,
+  expectedEveryMin = 30,
+  expected,
+}: {
+  runs: WatchRun[];
+  hours?: number;
+  now: number;
+  expectedEveryMin?: number;
+  /** Runs expected in the window; defaults to the whole window's worth. */
+  expected?: number;
+}) {
   const span = hours * 3600_000;
   const start = now - span;
   const recent = runs.filter((r) => new Date(r.finished_at).getTime() >= start);
@@ -58,7 +71,7 @@ export function Heartbeat({ runs, hours = 24, now, expectedEveryMin = 30 }: { ru
       <div
         className="relative h-24 border-b border-border"
         role="img"
-        aria-label={`${recent.length} watcher runs in the last ${hours} hours; about ${Math.round((hours * 60) / expectedEveryMin)} expected.`}
+        aria-label={`${recent.length} watcher runs in the last ${hours} hours; about ${expected ?? Math.round((hours * 60) / expectedEveryMin)} expected.`}
       >
         {ticks.map((h) => (
           <span key={h} className="absolute inset-y-0 border-l border-dashed border-border" style={{ left: `${(100 * (hours - h)) / hours}%` }} aria-hidden="true" />

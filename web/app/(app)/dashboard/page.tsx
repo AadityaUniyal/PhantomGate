@@ -77,7 +77,7 @@ export default async function DashboardPage() {
                   : "No runs yet"}
               </span>
             </div>
-            <div className="mt-5">{runs ? <Heartbeat runs={runs} now={now} expectedEveryMin={WATCH_EVERY_MIN} /> : <ServiceDown />}</div>
+            <div className="mt-5">{runs ? <Heartbeat runs={runs} now={now} expectedEveryMin={WATCH_EVERY_MIN} expected={expected24} /> : <ServiceDown />}</div>
             <p className="mt-4 text-[13px] text-muted tabular">
               {runs24} of about {expected24} expected run{expected24 === 1 ? "" : "s"} in the last 24 hours ·{" "}
               {number(stats.watch.runs)} in total
