@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink } from "lucide-react";
 import { LEVELS, RiskMeter, VerdictBadge } from "@/components/verdict";
 import { EmptyState, EcosystemChip, ServiceDown, Terminal, Time } from "@/components/ui";
 import { getPackage, registryExists, type RegistryLookup } from "@/lib/data";
 import { absoluteTime, number } from "@/lib/format";
+import { registryFacts, type RegistryFacts } from "@/lib/registry-facts";
 import { ECOSYSTEM_LABEL, isEcosystem, isValidName, normalize, registryUrl, type Ecosystem } from "@/lib/names";
 import type { PackageReport, Reason } from "@/lib/types";
 
@@ -33,7 +34,7 @@ export default async function PackagePage({ params }: { params: Params }) {
       {pkg ? (
         <Report pkg={pkg} />
       ) : (
-        <Unanalysed eco={eco} name={name} serviceDown={pkg === undefined} lookup={await registryExists(eco, name)} />
+        <UnanalysedPage eco={eco} name={name} serviceDown={pkg === undefined} />
       )}
     </div>
   );
@@ -198,50 +199,125 @@ function Fact({ label, value, mono = false }: { label: string; value: React.Reac
   );
 }
 
-function Unanalysed({ eco, name, serviceDown, lookup }: { eco: Ecosystem; name: string; serviceDown: boolean; lookup: RegistryLookup }) {
+async function UnanalysedPage({ eco, name, serviceDown }: { eco: Ecosystem; name: string; serviceDown: boolean }) {
+  const lookup = await registryExists(eco, name);
+  const facts = "exists" in lookup && lookup.exists ? await registryFacts(eco, name) : undefined;
+  return <Unanalysed eco={eco} name={name} serviceDown={serviceDown} lookup={lookup} facts={facts} />;
+}
+
+function Unanalysed({
+  eco,
+  name,
+  serviceDown,
+  lookup,
+  facts,
+}: {
+  eco: Ecosystem;
+  name: string;
+  serviceDown: boolean;
+  lookup: RegistryLookup;
+  facts?: RegistryFacts;
+}) {
   const reg = ECOSYSTEM_LABEL[eco];
   const missing = "exists" in lookup && !lookup.exists;
+  const exists = "exists" in lookup && lookup.exists;
+  const cli = (
+    <Terminal title="terminal">
+      <span className="text-muted">$ </span>phantomgate check {eco}:{name}
+    </Terminal>
+  );
   return (
     <>
       <Header eco={eco} name={name}>
         {missing && <VerdictBadge level="phantom" size="lg" />}
-        {"exists" in lookup && lookup.exists && (
+        {exists && (
+          <span className="rounded-full border border-border-strong px-2.5 py-0.5 font-mono text-[12px] uppercase tracking-wide text-muted">
+            exists · not analysed
+          </span>
+        )}
+        {exists && (
           <a href={registryUrl(eco, name)} className="ml-auto inline-flex items-center gap-1.5 text-[14px] text-muted hover:text-text">
             View on {reg} <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
           </a>
         )}
       </Header>
+      {facts?.description && <p className="mt-3 max-w-3xl text-[17px] leading-7 text-muted">{facts.description}</p>}
       <div className="mt-8 max-w-3xl space-y-6">
         {serviceDown && <ServiceDown />}
-        <section className="panel p-6">
-          {missing ? (
-            <>
-              <h2 className="text-[18px] font-semibold">No package with this name exists on {reg}</h2>
-              <p className="mt-2 text-muted">
-                If an AI assistant suggested it, the name may be invented. Don&rsquo;t install a similar-looking name instead:
-                check what the code actually needs, and prefer an established package you can verify.
+        {missing ? (
+          <section className="panel p-6">
+            <h2 className="text-[18px] font-semibold">No package with this name exists on {reg}</h2>
+            <p className="mt-2 text-muted">
+              If an AI assistant suggested it, the name may be invented. Don&rsquo;t install a similar-looking name instead:
+              check what the code actually needs, and prefer an established package you can verify.
+            </p>
+            <div className="mt-4">{cli}</div>
+          </section>
+        ) : exists && facts ? (
+          <>
+            <section className="panel p-6">
+              <h2 className="text-[18px] font-semibold">From the {reg} registry</h2>
+              <dl className="mt-4 grid grid-cols-[minmax(0,10rem)_1fr] gap-x-6 gap-y-2.5 text-[14px]">
+                <Fact label="Latest version" value={facts.latestVersion} mono />
+                {eco === "pypi" && (
+                  <Fact label="First published" value={facts.firstPublished && <Time iso={facts.firstPublished} />} />
+                )}
+                {eco === "pypi" && (
+                  <Fact label="Latest release" value={facts.latestPublished && <Time iso={facts.latestPublished} />} />
+                )}
+                {eco === "pypi" && <Fact label="Releases" value={facts.releases != null ? number(facts.releases) : null} mono />}
+                {eco === "npm" && (
+                  <Fact
+                    label="Downloads, last week"
+                    value={facts.weeklyDownloads != null ? number(facts.weeklyDownloads) : null}
+                    mono
+                  />
+                )}
+                <Fact label="Licence" value={facts.license} />
+                <Fact
+                  label="Source"
+                  value={
+                    facts.repositoryUrl ? (
+                      <a href={facts.repositoryUrl} className="break-all text-accent hover:underline">
+                        {facts.repositoryUrl.replace(/^https?:\/\//, "")}
+                      </a>
+                    ) : null
+                  }
+                />
+              </dl>
+              {facts.installTimeNote && (
+                <p className="mt-5 flex items-start gap-2 border-t border-border pt-4 text-[14px]">
+                  {facts.installTimeCode ? (
+                    <CircleAlert size={16} className="mt-0.5 shrink-0 text-caution" aria-hidden="true" />
+                  ) : (
+                    <CircleCheck size={16} className="mt-0.5 shrink-0 text-safe" aria-hidden="true" />
+                  )}
+                  <span>
+                    <span className="font-medium">Install-time code: </span>
+                    {facts.installTimeNote}.
+                  </span>
+                </p>
+              )}
+            </section>
+            <section className="panel p-6">
+              <h2 className="text-[16px] font-semibold">Facts, not a verdict</h2>
+              <p className="mt-2 text-[14px] leading-6 text-muted">
+                PhantomGate analyses the packages linked to AI-invented names. This one is a real, published package, and a
+                clean-looking profile does not prove its code is safe. The CLI scores these same signals (age, release
+                history, install scripts, lookalike names) into a verdict:
               </p>
-            </>
-          ) : "exists" in lookup ? (
-            <>
-              <h2 className="text-[18px] font-semibold">PhantomGate hasn&rsquo;t analysed this package</h2>
-              <p className="mt-2 text-muted">
-                It exists on {reg}. Only packages linked to AI-invented names are analysed here; for a verdict from its
-                registry metadata (age, maintainers, install scripts, lookalike names), run the CLI:
-              </p>
-            </>
-          ) : (
-            <>
-              <h2 className="text-[18px] font-semibold">{reg} could not be reached</h2>
-              <p className="mt-2 text-muted">Whether this package exists is unknown right now. The CLI retries and reports the same thing:</p>
-            </>
-          )}
-          <div className="mt-4">
-            <Terminal title="terminal">
-              <span className="text-muted">$ </span>phantomgate check {eco}:{name}
-            </Terminal>
-          </div>
-        </section>
+              <div className="mt-4">{cli}</div>
+            </section>
+          </>
+        ) : (
+          <section className="panel p-6">
+            <h2 className="text-[18px] font-semibold">
+              {exists ? `It exists on ${reg}, but its details could not be read right now` : `${reg} could not be reached`}
+            </h2>
+            <p className="mt-2 text-muted">The CLI retries and gives a scored verdict:</p>
+            <div className="mt-4">{cli}</div>
+          </section>
+        )}
       </div>
     </>
   );
