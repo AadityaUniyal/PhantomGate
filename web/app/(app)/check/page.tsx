@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { ScanSearch } from "lucide-react";
 import { Checker } from "@/components/checker";
+import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Check dependencies",
@@ -8,14 +10,12 @@ export const metadata: Metadata = {
 
 export default function CheckPage() {
   return (
-    <div className="mx-auto max-w-[1200px] px-6 pt-12">
-      <p className="font-serif text-[18px] italic text-accent">Before you press enter</p>
-      <h1 className="mt-2 text-[36px] font-semibold leading-[44px]">Check your dependencies</h1>
-      <p className="mt-3 max-w-2xl text-muted">
+    <div className="mx-auto max-w-[1200px] px-4 pt-10 sm:px-6">
+      <PageHeader icon={<ScanSearch size={18} strokeWidth={1.75} />} kicker="Before you press enter" title="Check your dependencies">
         Paste a <code className="font-mono text-text">requirements.txt</code>, a <code className="font-mono text-text">package.json</code>, or the
         install commands an AI assistant gave you. Every package is checked against PhantomGate&apos;s analysis and against
         PyPI or npm.
-      </p>
+      </PageHeader>
 
       <div className="mt-8">
         <Checker />

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CircleAlert, CircleCheck, ScanSearch } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Eye, Ghost, LayoutDashboard, PackageOpen, ScanSearch, Siren } from "lucide-react";
 import { AlertRow } from "@/components/alerts";
 import { Heartbeat, SplitBar } from "@/components/charts";
 import { SearchBox } from "@/components/search-box";
-import { EmptyState, LiveIndicator, ServiceDown, Stat, Time } from "@/components/ui";
+import { EmptyState, LiveIndicator, PageHeader, ServiceDown, Stat, Time } from "@/components/ui";
 import { getAlerts, getStats, getWatchHistory } from "@/lib/data";
 import { number, relativeTime } from "@/lib/format";
 
@@ -25,18 +25,22 @@ export default async function DashboardPage() {
   const minutesSince = last ? (now - new Date(last.finished_at).getTime()) / 60_000 : Infinity;
   const healthy = minutesSince <= WATCH_EVERY_MIN * 1.5;
   const runs24 = runs?.filter((r) => now - new Date(r.finished_at).getTime() <= 24 * 3600_000).length ?? 0;
+  // Expect runs only for the part of the last 24 hours the watcher has existed, so a young
+  // history doesn't read as missed runs.
+  const oldest = runs?.length ? new Date(runs[runs.length - 1].started_at).getTime() : now;
+  const windowMin = Math.min(24 * 60, (now - oldest) / 60_000);
+  const expected24 = Math.max(1, Math.floor(windowMin / WATCH_EVERY_MIN) + 1);
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 pt-8 sm:px-6">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <div>
-          <h1 className="text-[28px] font-semibold leading-9">Overview</h1>
-          <p className="mt-1 text-[14px] text-muted">Everything PhantomGate knows right now. Counts only — names stay private until registered.</p>
-        </div>
-        <span className="ml-auto">
-          <LiveIndicator label="Updates every minute" />
-        </span>
-      </div>
+    <div className="mx-auto max-w-[1100px] px-4 pt-10 sm:px-6">
+      <PageHeader
+        icon={<LayoutDashboard size={18} strokeWidth={1.75} />}
+        kicker="Live status"
+        title="Overview"
+        aside={<LiveIndicator label="Updates every minute" />}
+      >
+        Everything PhantomGate knows right now. Counts only — names stay private until registered.
+      </PageHeader>
 
       {!stats || !p ? (
         <div className="mt-8">
@@ -45,10 +49,10 @@ export default async function DashboardPage() {
       ) : (
         <>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Stat value={number(p.total)} label="Invented names" note={`From ${stats.harvest.models.length} models, ${number(stats.harvest.responses)} responses`} />
-            <Stat value={number(p.watched)} label="Being watched" note="Re-checked on PyPI and npm" />
-            <Stat value={number(p.registered)} label="Registered since" note={p.registered === 0 ? "None claimed so far" : "See the registry"} />
-            <Stat value={number(stats.alerts)} label="Alerts raised" note={stats.alerts === 0 ? "Nothing to report" : "See the live feed"} />
+            <Stat icon={<Ghost size={16} strokeWidth={1.75} />} value={number(p.total)} label="Invented names" note={`From ${stats.harvest.models.length} models, ${number(stats.harvest.responses)} responses`} />
+            <Stat icon={<Eye size={16} strokeWidth={1.75} />} value={number(p.watched)} label="Being watched" note="Re-checked on PyPI and npm" />
+            <Stat icon={<PackageOpen size={16} strokeWidth={1.75} />} value={number(p.registered)} label="Registered since" note={p.registered === 0 ? "None claimed so far" : "See the registry"} />
+            <Stat icon={<Siren size={16} strokeWidth={1.75} />} value={number(stats.alerts)} label="Alerts raised" note={stats.alerts === 0 ? "Nothing to report" : "See the live feed"} />
           </div>
 
           <section className="panel mt-6 p-5" aria-labelledby="hb-h">
@@ -68,12 +72,14 @@ export default async function DashboardPage() {
                 }`}
               >
                 {healthy ? <CircleCheck size={14} aria-hidden="true" /> : <CircleAlert size={14} aria-hidden="true" />}
-                {last ? (healthy ? "On schedule" : `Behind schedule · last run ${relativeTime(last.finished_at, now)}`) : "No runs yet"}
+                {last
+                  ? `${healthy ? "On schedule" : "Behind schedule"} · last run ${relativeTime(last.finished_at, now)}`
+                  : "No runs yet"}
               </span>
             </div>
             <div className="mt-5">{runs ? <Heartbeat runs={runs} now={now} expectedEveryMin={WATCH_EVERY_MIN} /> : <ServiceDown />}</div>
             <p className="mt-4 text-[13px] text-muted tabular">
-              {runs24} run{runs24 === 1 ? "" : "s"} in the last 24 hours (about {Math.round((24 * 60) / WATCH_EVERY_MIN)} expected) ·{" "}
+              {runs24} of about {expected24} expected run{expected24 === 1 ? "" : "s"} in the last 24 hours ·{" "}
               {number(stats.watch.runs)} in total
               {last && (
                 <>
@@ -170,7 +176,7 @@ export default async function DashboardPage() {
           <div className="mt-4 [&_form]:w-full [&_input]:w-full">
             <SearchBox />
           </div>
-          <Link href="/check" className="mt-3 flex h-10 items-center justify-center gap-2 rounded-md border border-border-strong text-[14px] hover:border-accent">
+          <Link href="/check" className="btn-ghost mt-3 flex h-10 items-center justify-center gap-2 rounded-lg text-[14px]">
             <ScanSearch size={16} aria-hidden="true" /> Check a manifest
           </Link>
         </section>
