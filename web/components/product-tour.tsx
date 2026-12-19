@@ -22,22 +22,18 @@ function Chip({ tone, children }: { tone: "safe" | "caution" | "block" | "phanto
     safe: "border-safe/40 text-safe",
     caution: "border-caution/40 text-caution",
     block: "border-block/40 text-block",
-    phantom: "border-accent/50 text-accent",
+    phantom: "border-ink bg-signal text-on-signal",
     muted: "border-border-strong text-muted",
   }[tone];
-  return <span className={`rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wide ${cls}`}>{children}</span>;
+  return <span className={`border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wide ${cls}`}>{children}</span>;
 }
 
 function Window({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="spectral overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="size-2.5 rounded-full bg-border-strong" />
-          <span className="size-2.5 rounded-full bg-border-strong" />
-          <span className="size-2.5 rounded-full bg-border-strong" />
-        </span>
-        <span className="ml-2 truncate text-[12px] text-muted">{title}</span>
+    <div className="sheet overflow-hidden">
+      <div className="flex items-center gap-2 border-b-[1.5px] border-ink px-4 py-2.5">
+        <span className="size-2 bg-signal ring-1 ring-ink" aria-hidden="true" />
+        <span className="label ml-1 truncate">{title}</span>
       </div>
       <div className="p-5">{children}</div>
     </div>
@@ -56,8 +52,8 @@ function CheckVisual() {
       <div className="rounded-md border border-border bg-[var(--bg)] p-3 font-mono text-[12px] leading-5 text-muted">
         {'{ "dependencies": { "express": "^5", "lodash": "^4", "zod": "^4", … } }'}
       </div>
-      <div className="mt-4 flex items-center gap-2 rounded-md border border-accent/40 bg-[var(--phantom-bg)] px-3 py-2 text-[13px]">
-        <CircleAlert size={14} className="text-accent" aria-hidden="true" /> 1 of 4 packages does not exist
+      <div className="mt-4 flex items-center gap-2 border-[1.5px] border-ink bg-signal px-3 py-2 text-[13px] font-medium text-on-signal">
+        <CircleAlert size={14} aria-hidden="true" /> 1 of 4 packages does not exist
       </div>
       <ul className="mt-3 divide-y divide-border">
         {rows.map(([name, chip], i) => (
@@ -261,7 +257,7 @@ export function ProductTour() {
 
   return (
     <div>
-      <div role="tablist" aria-label="Product tour" onKeyDown={onKey} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none]">
+      <div role="tablist" aria-label="Product tour" onKeyDown={onKey} className="flex overflow-x-auto overflow-y-hidden border-[1.5px] border-ink bg-surface-1 [scrollbar-width:none]">
         {TABS.map((t, i) => (
           <button
             key={t.id}
@@ -274,11 +270,11 @@ export function ProductTour() {
             aria-controls={`tour-panel-${t.id}`}
             tabIndex={active === i ? 0 : -1}
             onClick={() => setActive(i)}
-            className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-[14px] transition-colors ${
-              active === i ? "border-accent text-text" : "border-transparent text-muted hover:text-text"
+            className={`flex shrink-0 items-center gap-2 border-r border-ink px-4 py-3 text-[13px] font-medium uppercase tracking-[0.06em] transition-colors ${
+              active === i ? "bg-signal text-on-signal" : "text-muted hover:bg-surface-2 hover:text-text"
             }`}
           >
-            <t.Icon size={15} strokeWidth={1.5} aria-hidden="true" />
+            <t.Icon size={15} strokeWidth={1.75} aria-hidden="true" />
             {t.label}
           </button>
         ))}
@@ -291,16 +287,16 @@ export function ProductTour() {
         className="arrive grid items-start gap-8 pt-8 lg:grid-cols-[0.9fr_1.1fr]"
       >
         <div>
-          <h3 className="text-[24px] font-semibold leading-8">{tab.title}</h3>
+          <h3 className="display text-[34px] uppercase leading-9">{tab.title}</h3>
           <ul className="mt-4 space-y-3">
             {tab.points.map((p) => (
               <li key={p} className="flex gap-3 text-[15px] leading-6 text-muted">
-                <Check size={16} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
+                <Check size={16} strokeWidth={2.5} className="mt-1 shrink-0 text-text" aria-hidden="true" />
                 {p}
               </li>
             ))}
           </ul>
-          <Link href={tab.cta.href} className="mt-6 inline-flex items-center gap-1 text-[14px] text-accent hover:underline">
+          <Link href={tab.cta.href} className="btn-primary mt-6 inline-flex h-10 items-center gap-1.5 px-4 text-[13px] uppercase tracking-[0.08em]">
             {tab.cta.label} <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>

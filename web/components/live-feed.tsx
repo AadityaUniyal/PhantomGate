@@ -89,7 +89,7 @@ export function LiveFeed({ initial }: { initial: Alert[] }) {
             setPending([]);
             listRef.current?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="sticky top-16 z-10 mx-auto mb-3 block rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-bg"
+          className="sticky top-16 z-10 mx-auto mb-3 block btn-primary px-4 py-1.5 text-[12px] uppercase tracking-[0.08em]"
         >
           {pending.length} new {pending.length === 1 ? "alert" : "alerts"}
         </button>

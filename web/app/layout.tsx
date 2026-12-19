@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
-import { Instrument_Serif } from "next/font/google";
-import { Spotlight } from "@/components/spotlight";
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 
-const serif = Instrument_Serif({ weight: "400", style: "italic", subsets: ["latin"], variable: "--font-instrument-serif" });
+// Condensed Archivo for display type, IBM Plex for reading and for package names.
+const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const sans = IBM_Plex_Sans({ subsets: ["latin"], variable: "--font-plex-sans" });
+const mono = IBM_Plex_Mono({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   title: { default: "PhantomGate — stop hallucinated dependencies", template: "%s · PhantomGate" },
@@ -32,9 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable}`}
+      className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
@@ -42,12 +42,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen font-sans">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface-2 focus:px-3 focus:py-2"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-signal focus:px-3 focus:py-2 focus:text-on-signal"
         >
           Skip to content
         </a>
         {children}
-        <Spotlight />
       </body>
     </html>
   );

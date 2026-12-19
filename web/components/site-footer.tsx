@@ -11,15 +11,15 @@ const PROJECT = [
 
 export function SiteFooter() {
   return (
-    <footer className="relative mt-32 overflow-hidden">
-      <div className="beam" aria-hidden="true" />
+    <footer className="mt-32 border-t-[1.5px] border-ink">
+      <div className="hazard h-2" aria-hidden="true" />
       <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <Link href="/" className="group inline-flex items-center gap-2 font-medium">
-            <Logo glow />
-            PhantomGate
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <Logo />
+            <span className="display text-[21px] uppercase leading-none tracking-[0.02em]">PhantomGate</span>
           </Link>
-          <p className="mt-3 max-w-sm text-[14px] leading-[22px] text-muted">
+          <p className="mt-4 max-w-sm text-[14px] leading-[22px] text-muted">
             A student research project on AI-hallucinated dependencies. It finds the package names models invent, watches
             the registries for anyone claiming them, and stops them at install.
           </p>
@@ -27,17 +27,19 @@ export function SiteFooter() {
         <FooterColumn title="Product" links={NAV.map((n) => ({ href: n.href, label: n.label }))} />
         <FooterColumn title="Project" links={PROJECT} />
       </div>
-      <div className="border-t border-border">
-        <p className="mx-auto max-w-[1200px] px-6 py-5 text-[13px] text-muted">
+      <div className="border-t border-border-strong">
+        <p className="mx-auto max-w-[1200px] px-6 py-4 font-mono text-[12px] uppercase tracking-[0.08em] text-muted">
           Unregistered phantom names are never published: a list of them would be a shopping list for attackers.
         </p>
       </div>
-      <p
-        aria-hidden="true"
-        className="pointer-events-none -mb-[0.22em] select-none text-center text-[clamp(64px,16vw,220px)] font-semibold leading-none tracking-[-0.05em] text-transparent [background:linear-gradient(180deg,color-mix(in_srgb,var(--accent)_22%,transparent),transparent_85%)] [-webkit-background-clip:text] [background-clip:text]"
-      >
-        PhantomGate
-      </p>
+      <div className="overflow-hidden border-t-[1.5px] border-ink bg-ink">
+        <p
+          aria-hidden="true"
+          className="display mx-auto max-w-[1200px] select-none px-4 pt-3 text-center text-[clamp(52px,14.6vw,200px)] uppercase leading-[0.82] text-bg"
+        >
+          PhantomGate
+        </p>
+      </div>
     </footer>
   );
 }
@@ -45,16 +47,16 @@ export function SiteFooter() {
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div>
-      <h2 className="text-[13px] font-medium text-text">{title}</h2>
-      <ul className="mt-3 grid gap-2 text-[14px] text-muted">
+      <h2 className="label">{title}</h2>
+      <ul className="mt-3 grid gap-2 text-[14px]">
         {links.map((l) => (
           <li key={l.href}>
             {l.href.startsWith("/") ? (
-              <Link href={l.href} className="hover:text-text">
+              <Link href={l.href} className="underline-offset-4 hover:underline">
                 {l.label}
               </Link>
             ) : (
-              <a href={l.href} className="hover:text-text">
+              <a href={l.href} className="underline-offset-4 hover:underline">
                 {l.label}
               </a>
             )}

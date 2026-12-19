@@ -95,7 +95,7 @@ export function Checker() {
                 setRows(null);
                 setError(null);
               }}
-              className="rounded-full border border-border-strong px-3 py-1 text-muted transition-colors hover:border-accent hover:text-text"
+              className="border border-ink px-2.5 py-1 font-mono text-[12px] transition-colors hover:bg-signal hover:text-on-signal"
             >
               {ex.label}
             </button>
@@ -114,7 +114,7 @@ export function Checker() {
           }}
           spellCheck={false}
           placeholder={"Paste a requirements.txt, a package.json,\nor the install commands an AI gave you.\n\npip install fastapi\nnpm install chalk\npypi:requests npm:@types/node"}
-          className="mt-3 min-h-[320px] flex-1 resize-y rounded-[10px] border border-border-strong bg-surface-1 p-4 font-mono text-[13px] leading-5 outline-none placeholder:text-subtle focus:border-accent"
+          className="mt-3 min-h-[320px] flex-1 resize-y border-[1.5px] border-ink bg-surface-1 p-4 shadow-[4px_4px_0_var(--shadow-ink)] font-mono text-[13px] leading-5 outline-none placeholder:text-subtle focus:border-accent"
         />
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -125,7 +125,7 @@ export function Checker() {
               <label
                 key={eco}
                 className={`cursor-pointer rounded-md border px-2.5 py-1 ${
-                  fallback === eco ? "border-accent text-text" : "border-border-strong text-muted hover:text-text"
+                  fallback === eco ? "border-ink bg-ink text-bg" : "border-border-strong text-muted hover:text-text"
                 }`}
               >
                 <input type="radio" name="eco" value={eco} checked={fallback === eco} onChange={() => setFallback(eco)} className="sr-only" />
@@ -141,7 +141,7 @@ export function Checker() {
           <button
             type="submit"
             disabled={loading}
-            className="ml-auto inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 text-[14px] font-medium text-bg disabled:opacity-60"
+            className="btn-primary ml-auto inline-flex h-10 items-center gap-2 px-4 text-[13px] uppercase tracking-[0.08em] disabled:opacity-60"
           >
             {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
             {loading ? "Checking…" : "Check packages"}
@@ -248,7 +248,7 @@ function Status({ row }: { row: Row }) {
   if (row.status === "missing") return <VerdictBadge level="phantom" size="sm" />;
   if (row.status === "error") return <VerdictBadge level="unknown" size="sm" />;
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-full border border-border-strong px-2 text-[12px] font-medium text-muted">
+    <span className="inline-flex h-6 items-center gap-1 border border-border-strong px-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
       Exists
     </span>
   );

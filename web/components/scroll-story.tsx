@@ -59,21 +59,21 @@ function Panel({ step }: { step: number }) {
   const a = ATTACK[step];
   const g = GATE[step];
   return (
-    <div className="spectral overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-5 py-3">
-        <span className="flex items-center gap-2 text-[13px]">
-          <a.Icon size={15} strokeWidth={1.5} className="text-block" aria-hidden="true" />
+    <div className="sheet overflow-hidden">
+      <div className="flex items-center justify-between border-b-[1.5px] border-ink px-5 py-3">
+        <span className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.04em]">
+          <a.Icon size={15} strokeWidth={2} className="text-block" aria-hidden="true" />
           {a.title}
         </span>
-        <span className="font-mono text-[12px] tabular text-muted">attack · {step + 1}/4</span>
+        <span className="label tabular">Attack {step + 1}/4</span>
       </div>
       <div key={step} className="arrive min-h-[168px] px-5 py-5">
         <Scene step={step} />
       </div>
-      <div className="flex gap-3 border-t border-accent/40 bg-[var(--phantom-bg)] px-5 py-4">
-        <ShieldCheck size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+      <div className="flex gap-3 border-t-[1.5px] border-ink bg-signal px-5 py-4 text-on-signal">
+        <ShieldCheck size={16} strokeWidth={2} className="mt-0.5 shrink-0" aria-hidden="true" />
         <p className="text-[14px] leading-[22px]">
-          <span className="font-semibold text-accent">{g.name}.</span> <span className="text-text/90">{g.body}</span>
+          <span className="display text-[17px] uppercase tracking-[0.03em]">{g.name}.</span> <span>{g.body}</span>
         </p>
       </div>
     </div>
@@ -114,15 +114,15 @@ export function ScrollStory() {
             className="lg:flex lg:min-h-[60vh] lg:flex-col lg:justify-center"
           >
             <div
-              className={`border-l-2 pl-5 transition-colors duration-300 ${
-                active === i ? "border-accent" : "border-border lg:opacity-50"
+              className={`border-l-4 pl-5 transition-colors duration-300 ${
+                active === i ? "border-signal" : "border-border lg:opacity-50"
               }`}
             >
-              <p className="font-mono text-[12px] tabular text-muted">0{i + 1} / 04</p>
-              <h3 className="mt-1 text-[22px] font-semibold leading-8">{a.title}</h3>
+              <p className="label tabular">Link 0{i + 1} / 04</p>
+              <h3 className="display mt-1 text-[30px] uppercase leading-8">{a.title}</h3>
               <p className="mt-2 max-w-md text-[16px] leading-7 text-muted">{a.body}</p>
               <p className="mt-3 text-[13px] text-muted">
-                Stopped by <span className="text-accent">{GATE[i].name}</span> · {GATE[i].status}
+                Stopped by <span className="bg-signal px-1 font-semibold text-on-signal">{GATE[i].name}</span> · {GATE[i].status}
               </p>
             </div>
             <div className="mt-5 lg:hidden">
@@ -138,7 +138,7 @@ export function ScrollStory() {
             {ATTACK.map((a, i) => (
               <span
                 key={a.title}
-                className={`h-1.5 rounded-full transition-all duration-300 ${active === i ? "w-6 bg-accent" : "w-1.5 bg-border-strong"}`}
+                className={`h-1.5 transition-all duration-300 ${active === i ? "w-6 bg-ink" : "w-1.5 bg-border-strong"}`}
               />
             ))}
           </div>

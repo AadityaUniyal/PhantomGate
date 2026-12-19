@@ -1,72 +1,75 @@
 @import "tailwindcss";
 
-/* Design tokens (docs/DESIGN.md §13). Dark is the default; tests/contrast.test.mjs checks
-   that every text colour, --text-subtle included, reaches 4.5:1 on the background and both
-   surfaces. The "spectral" colours (--accent-2, --accent-3) are decoration only: glows and
-   gradients, never data or status. */
+/* PhantomGate "Checkpoint" design system (docs/DESIGN.md §13).
+   The product is an inspection post for packages, so the interface borrows from one:
+   paper and ink, ruled forms, ink-stamp verdicts, and hazard yellow as the single signal
+   colour. No gradients, glows or glass. tests/contrast.test.mjs checks that every text
+   colour reaches 4.5:1 on the background and both surfaces, in both themes. */
 
 :root,
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #07070b;
-  --surface-1: #0d0d13;
-  --surface-2: #14141c;
-  --border: #1d1d27;
-  --border-strong: #2a2a37;
-  --text: #ececf1;
-  --text-muted: #9d9fad;
-  --text-subtle: #868897;
-  --accent: #8b85ff;
-  --accent-2: #c084fc;
-  --accent-3: #67e8f9;
-  --phantom: #8b85ff;
-  --safe: #3fb68b;
-  --caution: #e5a43b;
-  --block: #f0524f;
-  --unknown: #7f8290;
-  --series-1: #338ced; /* categorical slots from the validated default palette (dataviz) */
-  --series-2: #e76624;
-  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --glow-strength: 1;
-  --grain-opacity: 0.05;
-}
-
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f8f8fb;
-  --surface-1: #ffffff;
-  --surface-2: #f0f0f5;
-  --border: #e5e5ec;
-  --border-strong: #d2d2dc;
-  --text: #0e0e14;
-  --text-muted: #575a66;
-  --text-subtle: #696c78;
-  --accent: #5b55d6;
-  --accent-2: #a855f7;
-  --accent-3: #0891b2;
-  --phantom: #5b55d6;
-  --safe: #17774f;
-  --caution: #8f5d00;
-  --block: #c9302c;
-  --unknown: #676a76;
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --highlight: 0 1px 2px rgb(14 14 20 / 0.04);
-  --glow-strength: 0.55;
-  --grain-opacity: 0.03;
+  --bg: #efebe0; /* paper */
+  --surface-1: #f8f5ec; /* card stock */
+  --surface-2: #e5e0d2;
+  --border: #d4cdb9;
+  --border-strong: #a69d85;
+  --ink: #16140f; /* heavy rules */
+  --shadow-ink: #16140f; /* hard offset shadows */
+  --text: #16140f;
+  --text-muted: #57513f;
+  --text-subtle: #665f4b;
+  --accent: #7a5800; /* the signal as text: deep ochre, legible on paper */
+  --signal: #f5c400; /* hazard yellow, fills only; text on it uses --on-signal */
+  --on-signal: #16140f;
+  --phantom: #7a5800;
+  --safe: #1d6b3a;
+  --caution: #a34300;
+  --block: #b3261e;
+  --unknown: #625c4f;
+  --series-1: #2b2822; /* Node: ink */
+  --series-2: #d9a900; /* Python: signal */
+  --paper-grain: 0.08;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121110; /* the post at night */
+  --surface-1: #1b1a17;
+  --surface-2: #25231f;
+  --border: #2f2c27;
+  --border-strong: #4d483f;
+  --ink: #ece6d8;
+  --shadow-ink: #000000;
+  --text: #ece6d8;
+  --text-muted: #aaa394;
+  --text-subtle: #938c7d;
+  --accent: #f5c400;
+  --signal: #f5c400;
+  --on-signal: #16140f;
+  --phantom: #f5c400;
+  --safe: #5cc184;
+  --caution: #ff9a4a;
+  --block: #ff6a5c;
+  --unknown: #9a9488;
+  --series-1: #ece6d8;
+  --series-2: #f5c400;
+  --paper-grain: 0.05;
 }
 
 :root {
-  --safe-bg: color-mix(in srgb, var(--safe) 12%, transparent);
-  --caution-bg: color-mix(in srgb, var(--caution) 12%, transparent);
-  --block-bg: color-mix(in srgb, var(--block) 12%, transparent);
-  --phantom-bg: color-mix(in srgb, var(--phantom) 12%, transparent);
-  --unknown-bg: color-mix(in srgb, var(--unknown) 12%, transparent);
+  --safe-bg: color-mix(in srgb, var(--safe) 13%, transparent);
+  --caution-bg: color-mix(in srgb, var(--caution) 13%, transparent);
+  --block-bg: color-mix(in srgb, var(--block) 13%, transparent);
+  --phantom-bg: color-mix(in srgb, var(--signal) 24%, transparent);
+  --unknown-bg: color-mix(in srgb, var(--unknown) 13%, transparent);
   --dur-instant: 80ms;
   --dur-fast: 140ms;
   --dur-base: 220ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Sparser speckle for stamp ink: only the darkest flecks knock out. */
+  --speckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 -3.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -75,12 +78,13 @@
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
   --color-text: var(--text);
   --color-muted: var(--text-muted);
   --color-subtle: var(--text-subtle);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
-  --color-accent-3: var(--accent-3);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
   --color-phantom: var(--phantom);
   --color-safe: var(--safe);
   --color-caution: var(--caution);
@@ -88,9 +92,15 @@
   --color-unknown: var(--unknown);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-display: var(--font-archivo), var(--font-plex-sans), ui-sans-serif, sans-serif;
+  /* Forms have corners. */
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
 }
 
 html {
@@ -104,21 +114,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Paper grain over everything, fixed so it doesn't scroll. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--noise);
+  opacity: var(--paper-grain);
+  mix-blend-mode: multiply;
+}
+[data-theme="dark"] body::before {
+  mix-blend-mode: screen;
+}
+
 h1,
 h2,
 h3 {
-  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--signal);
+  color: var(--on-signal);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 @layer components {
@@ -126,211 +150,144 @@ h3 {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Condensed industrial display type. */
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 72%;
+    font-variation-settings: "wdth" 72;
+    font-weight: 800;
+    letter-spacing: -0.005em;
+  }
+
+  /* Small stencilled labels: section codes, field names, table heads. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
   .panel {
     background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: var(--highlight);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
   }
 
-  /* The primary action. Text stays --bg on a mostly-accent fill, so contrast holds in both themes. */
+  /* A form sheet: heavy ink border and a hard offset shadow. */
+  .sheet {
+    position: relative;
+    background: var(--surface-1);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    box-shadow: 5px 5px 0 var(--shadow-ink);
+  }
+
+  /* Hazard tape. */
+  .hazard {
+    background: repeating-linear-gradient(-45deg, var(--signal) 0 10px, #16140f 10px 20px);
+  }
+
+  /* Graph paper behind a section. */
+  .grid-paper {
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* A highlighter stroke behind a word. */
+  .highlight {
+    background: linear-gradient(100deg, transparent 1%, var(--signal) 3%, var(--signal) 97%, transparent 99%);
+    background-size: 100% 58%;
+    background-position: 0 78%;
+    background-repeat: no-repeat;
+    padding: 0 0.06em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  [data-theme="dark"] .highlight {
+    color: var(--on-signal);
+    background-size: 100% 86%;
+    background-position: 0 60%;
+  }
+
+  /* An ink stamp. Set --stamp to the verdict colour; a noise mask gives it ink texture. */
+  .stamp {
+    --stamp: var(--block);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.22em 0.55em 0.16em;
+    border: 3px solid var(--stamp);
+    outline: 1.5px solid var(--stamp);
+    outline-offset: 2px;
+    border-radius: 3px;
+    color: var(--stamp);
+    font-family: var(--font-display);
+    font-stretch: 72%;
+    font-variation-settings: "wdth" 72;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1;
+    transform: rotate(-5deg);
+    mask-image: var(--speckle), linear-gradient(#000, #000);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+    mask-size: 220px 220px, auto;
+  }
+  .motion .stamp-in {
+    animation: stamp-in 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  @keyframes stamp-in {
+    from {
+      opacity: 0;
+      transform: rotate(-12deg) scale(1.8);
+    }
+  }
+
+  /* Buttons: a hazard-yellow key with a hard shadow, and a plain one. */
   .btn-primary {
-    color: var(--bg);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.25),
-      0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent),
-      0 6px 20px -8px color-mix(in srgb, var(--accent) calc(90% * var(--glow-strength)), transparent);
+    background: var(--signal);
+    color: var(--on-signal);
+    border: 1.5px solid #16140f;
+    border-radius: 2px;
+    box-shadow: 3px 3px 0 var(--shadow-ink);
+    font-weight: 600;
     transition:
-      box-shadow var(--dur-base) var(--ease-out),
-      transform var(--dur-fast) var(--ease-out);
+      transform var(--dur-instant) var(--ease-out),
+      box-shadow var(--dur-instant) var(--ease-out);
   }
   .btn-primary:hover {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      0 0 0 1px var(--accent),
-      0 10px 30px -8px color-mix(in srgb, var(--accent) calc(100% * var(--glow-strength)), transparent);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--shadow-ink);
   }
   .btn-primary:active {
-    transform: translateY(1px);
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--shadow-ink);
   }
-
   .btn-ghost {
-    border: 1px solid var(--border-strong);
-    background: color-mix(in srgb, var(--surface-1) 60%, transparent);
-    transition:
-      border-color var(--dur-fast),
-      background var(--dur-fast);
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    background: transparent;
+    transition: background var(--dur-fast);
   }
   .btn-ghost:hover {
-    border-color: color-mix(in srgb, var(--accent) 60%, var(--border-strong));
     background: var(--surface-2);
   }
 
-  /* ---------- Spectral layer: the brand's decoration ---------- */
-
-  /* A panel whose border catches light along its top edge. */
-  .spectral {
-    border: 1px solid transparent;
-    border-radius: 16px;
-    background:
-      linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-      linear-gradient(
-          160deg,
-          color-mix(in srgb, var(--accent) 55%, transparent),
-          var(--border) 35%,
-          var(--border) 70%,
-          color-mix(in srgb, var(--accent-3) 30%, transparent)
-        )
-        border-box;
-    box-shadow: var(--highlight);
+  /* Links in running text: ink, underlined, highlighted on hover. */
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: background var(--dur-fast);
   }
-
-  /* A slow, blurred aurora behind a section. Put it on a positioned parent. */
-  .aurora {
-    position: relative;
-    isolation: isolate;
-  }
-  .aurora::before {
-    content: "";
-    position: absolute;
-    inset: -10% -5% 0;
-    z-index: -1;
-    pointer-events: none;
-    opacity: var(--glow-strength);
-    background:
-      radial-gradient(38% 45% at 22% 28%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
-      radial-gradient(30% 40% at 78% 18%, color-mix(in srgb, var(--accent-3) 16%, transparent), transparent 70%),
-      radial-gradient(34% 42% at 62% 78%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 70%);
-    filter: blur(48px);
-    animation: drift 22s ease-in-out infinite alternate;
-  }
-  @keyframes drift {
-    to {
-      transform: translate3d(3%, -2%, 0) scale(1.06) rotate(2deg);
-    }
-  }
-
-  /* Film grain over a section, so the glows don't band. */
-  .grain {
-    position: relative;
-  }
-  .grain::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: var(--grain);
-    opacity: var(--grain-opacity);
-    mix-blend-mode: overlay;
-  }
-
-  /* The faint dot grid, fading out towards the edges. */
-  .dot-grid {
-    background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
-  .dot-fade {
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 30%, transparent 75%);
-  }
-
-  /* Text that shimmers like something not quite there. */
-  .ghost-text {
-    background: linear-gradient(
-      100deg,
-      var(--accent) 0%,
-      var(--accent-2) 25%,
-      var(--accent-3) 45%,
-      var(--accent) 65%,
-      var(--accent-2) 100%
-    );
-    background-size: 220% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: shimmer 9s linear infinite;
-  }
-  @keyframes shimmer {
-    to {
-      background-position: -220% 0;
-    }
-  }
-
-  .text-gradient {
-    background: linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 55%, transparent));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* Giant outlined chapter numerals. */
-  .outline-num {
-    color: transparent;
-    -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 45%, var(--border-strong));
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* A thin glowing rule between sections. */
-  .beam {
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--accent) 60%, transparent) 30%,
-      color-mix(in srgb, var(--accent-3) 50%, transparent) 70%,
-      transparent
-    );
-  }
-
-  /* A soft light that follows the pointer (components/spotlight.tsx sets --mx and --my). */
-  .spotlight {
-    position: relative;
-    overflow: hidden;
-  }
-  .spotlight::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity var(--dur-base) var(--ease-out);
-    background: radial-gradient(
-      320px circle at var(--mx, 50%) var(--my, 0%),
-      color-mix(in srgb, var(--accent) calc(14% * var(--glow-strength)), transparent),
-      transparent 70%
-    );
-  }
-  .spotlight:hover::before {
-    opacity: 1;
-  }
-
-  /* A glow under a key element, such as the hero demo or the search box. */
-  .under-glow {
-    position: relative;
-  }
-  .under-glow::before {
-    content: "";
-    position: absolute;
-    inset: 12% 8% -6%;
-    z-index: -1;
-    border-radius: 40px;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 38%, transparent), transparent);
-    filter: blur(40px);
-    opacity: var(--glow-strength);
-    pointer-events: none;
-  }
-
-  /* Concentric dashed rings: the gate. */
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  .spin-slow {
-    animation: spin 80s linear infinite;
-  }
-  .spin-slower {
-    animation: spin 140s linear infinite reverse;
+  .link:hover {
+    background: var(--phantom-bg);
   }
 
   /* The live indicator. */
@@ -367,30 +324,29 @@ h3 {
     animation: arrive var(--dur-base) var(--ease-out);
   }
 
-  /* The hero settles in on first load. */
+  /* Entrance on first load, only once a frame has rendered (layout.tsx adds .motion), so a
+     page whose animations never tick - a crawler, a preview renderer, a background tab -
+     still shows its content. */
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(14px);
-      filter: blur(4px);
+      transform: translateY(12px);
     }
   }
-  /* Only once a frame has rendered (layout.tsx adds .motion), so a page whose animations
-     never tick - a crawler, a preview renderer, a background tab - still shows its content. */
   .motion .rise {
-    animation: rise 700ms var(--ease-out) both;
+    animation: rise 600ms var(--ease-out) both;
   }
   .motion .rise-1 {
-    animation-delay: 80ms;
+    animation-delay: 70ms;
   }
   .motion .rise-2 {
-    animation-delay: 160ms;
+    animation-delay: 140ms;
   }
   .motion .rise-3 {
-    animation-delay: 240ms;
+    animation-delay: 210ms;
   }
   .motion .rise-4 {
-    animation-delay: 320ms;
+    animation-delay: 280ms;
   }
 
   /* Story chapters fade up as they scroll into view, where the browser supports it. */
@@ -412,10 +368,7 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .motion .rise,
-  .aurora::before,
-  .ghost-text,
-  .spin-slow,
-  .spin-slower,
+  .motion .stamp-in,
   .live-ping {
     animation: none !important;
   }
@@ -432,20 +385,15 @@ h3 {
   }
 }
 
-/* Windows High Contrast and other forced-colour modes: drop decoration, keep structure. */
+/* Windows High Contrast and other forced-colour modes: drop texture, keep structure. */
 @media (forced-colors: active) {
-  .aurora::before,
-  .grain::after,
-  .under-glow::before,
-  .spotlight::before {
+  body::before {
     display: none;
   }
-  .spectral {
-    border-color: CanvasText;
+  .stamp {
+    mask-image: none;
   }
-  .ghost-text,
-  .text-gradient {
-    color: CanvasText;
-    background: none;
+  .hazard {
+    background: CanvasText;
   }
 }

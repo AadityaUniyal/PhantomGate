@@ -17,25 +17,27 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 rounded-2xl border border-border bg-bg/70 pl-4 pr-2 shadow-[0_8px_32px_-12px_rgb(0_0_0/0.45)] backdrop-blur-xl sm:pl-5">
-        <Link href="/" className="group flex items-center gap-2 font-medium" aria-label="PhantomGate home">
-          <Logo glow />
-          <span>PhantomGate</span>
+    <header className="sticky top-0 z-40 border-b-[1.5px] border-ink bg-bg">
+      <div className="hazard h-1.5" aria-hidden="true" />
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 px-6">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="PhantomGate home">
+          <Logo />
+          <span className="display text-[21px] uppercase leading-none tracking-[0.02em]">PhantomGate</span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-0.5 text-[14px] md:flex">
-          {NAV.map((n) => {
+        <nav aria-label="Main" className="hidden h-full items-stretch md:flex">
+          {NAV.map((n, i) => {
             const active = isActive(pathname, n.href);
             return (
               <Link
                 key={n.href}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-lg px-3 py-1.5 transition-colors duration-[var(--dur-fast)] ${
-                  active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
+                className={`relative flex items-center gap-1.5 border-l border-border px-4 text-[13px] font-medium uppercase tracking-[0.08em] transition-colors last:border-r ${
+                  active ? "bg-signal text-on-signal" : "text-muted hover:bg-surface-2 hover:text-text"
                 }`}
               >
+                <span className={`font-mono text-[10px] ${active ? "" : "text-subtle"}`}>0{i + 1}</span>
                 {n.label}
               </Link>
             );
@@ -45,50 +47,48 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <a
             href={REPO_URL}
-            className="hidden size-9 place-items-center rounded-lg border border-border-strong text-muted transition-colors hover:text-text sm:grid"
+            className="btn-ghost hidden size-9 place-items-center text-text sm:grid"
             aria-label="Source on GitHub"
             title="Source on GitHub"
           >
             <GitHubMark />
           </a>
           <ThemeToggle />
-          <Link
-            href="/dashboard"
-            className="btn-primary hidden h-9 items-center gap-1.5 rounded-lg px-3.5 text-[14px] font-medium sm:inline-flex"
-          >
-            Open app <ArrowRight size={14} aria-hidden="true" />
+          <Link href="/dashboard" className="btn-primary hidden h-9 items-center gap-1.5 px-3.5 text-[13px] uppercase tracking-[0.06em] sm:inline-flex">
+            Open the app <ArrowRight size={14} aria-hidden="true" />
           </Link>
           <button
             type="button"
-            className="grid size-9 place-items-center rounded-lg border border-border-strong text-muted hover:text-text md:hidden"
+            className="btn-ghost grid size-9 place-items-center md:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
+            {open ? <X size={16} strokeWidth={1.75} /> : <Menu size={16} strokeWidth={1.75} />}
           </button>
         </div>
       </div>
 
       {open && (
-        <div id="mobile-menu" className="mx-auto mt-2 max-w-[1200px] rounded-2xl border border-border bg-bg/95 backdrop-blur-xl md:hidden">
-          <nav aria-label="Main" className="px-3 py-3">
-            <ul className="grid gap-1">
-              {NAV.map((n) => (
+        <div id="mobile-menu" className="border-t-[1.5px] border-ink bg-bg md:hidden">
+          <nav aria-label="Main" className="mx-auto max-w-[1200px] px-6 py-3">
+            <ul className="divide-y divide-border">
+              {NAV.map((n, i) => (
                 <li key={n.href}>
                   <Link
                     href={n.href}
                     aria-current={isActive(pathname, n.href) ? "page" : undefined}
-                    className="flex items-baseline justify-between rounded-md px-3 py-2.5 hover:bg-surface-1 aria-[current=page]:bg-surface-1"
+                    className="flex items-baseline gap-3 px-1 py-3 aria-[current=page]:bg-signal aria-[current=page]:text-on-signal"
                   >
-                    <span className="font-medium">{n.label}</span>
-                    <span className="text-[13px] text-muted">{n.blurb}</span>
+                    <span className="font-mono text-[11px] text-subtle">0{i + 1}</span>
+                    <span className="font-medium uppercase tracking-[0.06em]">{n.label}</span>
+                    <span className="ml-auto text-[13px] text-muted">{n.blurb}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-            <Link href="/dashboard" className="btn-primary mt-3 flex h-10 items-center justify-center gap-1.5 rounded-lg text-[14px] font-medium">
+            <Link href="/dashboard" className="btn-primary mt-3 flex h-11 items-center justify-center gap-1.5 text-[14px] uppercase tracking-[0.06em]">
               Open the app <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </nav>

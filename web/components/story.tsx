@@ -1,6 +1,6 @@
 import { ArrowRight, Bot, Download, PackagePlus, Skull } from "lucide-react";
 
-/** A numbered chapter of the home page story, with its numeral set large in outline. */
+/** A numbered section of the home page story, headed like a section of an inspection form. */
 export function Chapter({
   id,
   n,
@@ -17,29 +17,21 @@ export function Chapter({
   children?: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="reveal relative mx-auto max-w-[1200px] scroll-mt-24 px-6 pt-32">
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className="outline-num pointer-events-none absolute -top-16 right-0 select-none font-mono text-[160px] font-semibold leading-none opacity-70 sm:-top-20 sm:text-[220px] lg:-left-2 lg:right-auto lg:-top-24 lg:text-[260px] lg:opacity-40"
-        >
+    <section id={id} aria-labelledby={`${id}-h`} className="reveal mx-auto max-w-[1200px] scroll-mt-24 px-6 pt-28">
+      <div className="flex items-stretch border-y-[1.5px] border-ink">
+        <span className="display grid min-w-[84px] place-items-center bg-ink px-3 text-[52px] leading-none text-bg tabular" aria-hidden="true">
           {n}
         </span>
-        <div className="relative flex items-center gap-3 text-[13px] text-muted">
-          <span className="rounded-full border border-accent/40 bg-[var(--phantom-bg)] px-2.5 py-0.5 font-mono tabular text-accent">
-            {n}
-          </span>
-          <span className="font-serif text-[20px] italic text-accent">{kicker}</span>
+        <div className="flex flex-col justify-center px-4 py-2">
+          <span className="label">Section {n}</span>
+          <span className="display text-[22px] uppercase leading-7 tracking-[0.03em]">{kicker}</span>
         </div>
-        <h2
-          id={`${id}-h`}
-          className="text-gradient relative mt-5 max-w-3xl text-[34px] font-semibold leading-[42px] sm:text-[46px] sm:leading-[54px]"
-        >
-          {title}
-        </h2>
-        {lede && <div className="relative mt-5 max-w-2xl text-[17px] leading-7 text-muted">{lede}</div>}
       </div>
-      {children && <div className="relative mt-12">{children}</div>}
+      <h2 id={`${id}-h`} className="display mt-8 max-w-4xl text-[38px] leading-[1.02] sm:text-[52px]">
+        {title}
+      </h2>
+      {lede && <div className="mt-5 max-w-2xl text-[17px] leading-7 text-muted">{lede}</div>}
+      {children && <div className="mt-12">{children}</div>}
     </section>
   );
 }
@@ -51,7 +43,7 @@ export function Redacted({ chars = 10, label = "invented name, redacted" }: { ch
       role="img"
       aria-label={label}
       title={label}
-      className="inline-block translate-y-[2px] rounded-[3px] bg-text/80 align-baseline"
+      className="inline-block translate-y-[2px] bg-text align-baseline"
       style={{ width: `${chars * 0.6}em`, height: "1em" }}
     />
   );
@@ -142,14 +134,13 @@ export function AttackChain() {
   );
 }
 
-/** A big measured figure with its source line. */
+/** A big measured figure, entered like a line in a ledger. */
 export function Figure({ value, label, note }: { value: string; label: string; note?: React.ReactNode }) {
   return (
-    <div className="spotlight panel group p-5">
-      <div className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" aria-hidden="true" />
-      <div className="font-mono text-[44px] font-medium leading-[52px] tracking-tight tabular text-text">{value}</div>
-      <div className="mt-2 text-[15px] text-text">{label}</div>
-      {note && <div className="mt-1 text-[13px] leading-5 text-muted">{note}</div>}
+    <div className="border-t-[1.5px] border-ink pt-3">
+      <div className="display text-[64px] leading-none tabular">{value}</div>
+      <div className="mt-2 text-[15px] font-medium leading-5">{label}</div>
+      {note && <div className="mt-3 text-[13px] leading-5 text-muted">{note}</div>}
     </div>
   );
 }
