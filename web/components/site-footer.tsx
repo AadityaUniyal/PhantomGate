@@ -11,11 +11,12 @@ const PROJECT = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-28 border-t border-border">
+    <footer className="relative mt-32 overflow-hidden">
+      <div className="beam" aria-hidden="true" />
       <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <Link href="/" className="inline-flex items-center gap-2 font-medium">
-            <Logo />
+          <Link href="/" className="group inline-flex items-center gap-2 font-medium">
+            <Logo glow />
             PhantomGate
           </Link>
           <p className="mt-3 max-w-sm text-[14px] leading-[22px] text-muted">
@@ -31,6 +32,12 @@ export function SiteFooter() {
           Unregistered phantom names are never published: a list of them would be a shopping list for attackers.
         </p>
       </div>
+      <p
+        aria-hidden="true"
+        className="pointer-events-none -mb-[0.22em] select-none text-center text-[clamp(64px,16vw,220px)] font-semibold leading-none tracking-[-0.05em] text-transparent [background:linear-gradient(180deg,color-mix(in_srgb,var(--accent)_22%,transparent),transparent_85%)] [-webkit-background-clip:text] [background-clip:text]"
+      >
+        PhantomGate
+      </p>
     </footer>
   );
 }

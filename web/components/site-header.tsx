@@ -17,14 +17,14 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 px-6">
-        <Link href="/" className="flex items-center gap-2 font-medium" aria-label="PhantomGate home">
-          <Logo />
+    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-6 rounded-2xl border border-border bg-bg/70 pl-4 pr-2 shadow-[0_8px_32px_-12px_rgb(0_0_0/0.45)] backdrop-blur-xl sm:pl-5">
+        <Link href="/" className="group flex items-center gap-2 font-medium" aria-label="PhantomGate home">
+          <Logo glow />
           <span>PhantomGate</span>
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 text-[14px] md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-0.5 text-[14px] md:flex">
           {NAV.map((n) => {
             const active = isActive(pathname, n.href);
             return (
@@ -32,12 +32,11 @@ export function SiteHeader() {
                 key={n.href}
                 href={n.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative rounded-md px-2.5 py-1.5 transition-colors duration-[var(--dur-instant)] ${
-                  active ? "text-text" : "text-muted hover:text-text"
+                className={`rounded-lg px-3 py-1.5 transition-colors duration-[var(--dur-fast)] ${
+                  active ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
                 }`}
               >
                 {n.label}
-                {active && <span className="absolute inset-x-2.5 -bottom-[11px] h-px bg-accent" aria-hidden="true" />}
               </Link>
             );
           })}
@@ -46,7 +45,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <a
             href={REPO_URL}
-            className="hidden size-9 place-items-center rounded-md border border-border-strong text-muted transition-colors hover:text-text sm:grid"
+            className="hidden size-9 place-items-center rounded-lg border border-border-strong text-muted transition-colors hover:text-text sm:grid"
             aria-label="Source on GitHub"
             title="Source on GitHub"
           >
@@ -55,13 +54,13 @@ export function SiteHeader() {
           <ThemeToggle />
           <Link
             href="/dashboard"
-            className="hidden h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-[14px] font-medium text-bg sm:inline-flex"
+            className="btn-primary hidden h-9 items-center gap-1.5 rounded-lg px-3.5 text-[14px] font-medium sm:inline-flex"
           >
             Open app <ArrowRight size={14} aria-hidden="true" />
           </Link>
           <button
             type="button"
-            className="grid size-9 place-items-center rounded-md border border-border-strong text-muted hover:text-text md:hidden"
+            className="grid size-9 place-items-center rounded-lg border border-border-strong text-muted hover:text-text md:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -73,8 +72,8 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div id="mobile-menu" className="border-t border-border bg-bg md:hidden">
-          <nav aria-label="Main" className="mx-auto max-w-[1200px] px-6 py-4">
+        <div id="mobile-menu" className="mx-auto mt-2 max-w-[1200px] rounded-2xl border border-border bg-bg/95 backdrop-blur-xl md:hidden">
+          <nav aria-label="Main" className="px-3 py-3">
             <ul className="grid gap-1">
               {NAV.map((n) => (
                 <li key={n.href}>
@@ -89,7 +88,7 @@ export function SiteHeader() {
                 </li>
               ))}
             </ul>
-            <Link href="/dashboard" className="mt-4 flex h-10 items-center justify-center gap-1.5 rounded-md bg-accent text-[14px] font-medium text-bg">
+            <Link href="/dashboard" className="btn-primary mt-3 flex h-10 items-center justify-center gap-1.5 rounded-lg text-[14px] font-medium">
               Open the app <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </nav>

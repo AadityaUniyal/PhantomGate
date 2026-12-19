@@ -29,9 +29,9 @@ export function SearchBox({ large = false }: { large?: boolean }) {
         Look up a package, for example pypi:requests
       </label>
       <div
-        className={`flex items-center gap-2 rounded-md border bg-surface-1 px-3 ${
+        className={`flex items-center gap-2 border bg-surface-1/80 backdrop-blur transition-[border-color,box-shadow] duration-[var(--dur-base)] focus-within:border-accent focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_18%,transparent)] ${
           error ? "border-block" : "border-border-strong"
-        } ${large ? "h-12" : "h-9"}`}
+        } ${large ? "h-14 rounded-xl pl-4 pr-1.5" : "h-9 rounded-lg px-3"}`}
       >
         <Search size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-muted" />
         <input
@@ -41,17 +41,17 @@ export function SearchBox({ large = false }: { large?: boolean }) {
             setValue(e.target.value);
             if (error) setError(null);
           }}
-          placeholder="pypi:requests  ·  npm:@types/node"
+          placeholder={large ? "pypi:requests" : "Look up a package"}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={`min-w-0 flex-1 bg-transparent font-mono outline-none placeholder:text-muted ${
-            large ? "text-[16px]" : "w-56 text-[13px]"
+            large ? "text-[16px]" : "w-44 text-[13px] lg:w-52"
           }`}
         />
         {large && (
-          <button type="submit" className="rounded-md bg-accent px-3 py-1 text-[14px] font-medium text-bg">
+          <button type="submit" className="btn-primary h-11 rounded-lg px-4 text-[14px] font-medium">
             Look up
           </button>
         )}
