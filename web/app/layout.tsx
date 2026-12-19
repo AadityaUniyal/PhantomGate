@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { Instrument_Serif } from "next/font/google";
+import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 
 const serif = Instrument_Serif({ weight: "400", style: "italic", subsets: ["latin"], variable: "--font-instrument-serif" });
@@ -10,6 +11,15 @@ export const metadata: Metadata = {
   title: { default: "PhantomGate — stop hallucinated dependencies", template: "%s · PhantomGate" },
   description:
     "PhantomGate finds the package names AI models invent, watches PyPI and npm for anyone registering them, and stops risky dependencies before install runs.",
+  metadataBase: new URL(SITE_URL),
+  openGraph: {
+    type: "website",
+    siteName: "PhantomGate",
+    url: "/",
+    title: "PhantomGate — stop hallucinated dependencies",
+    description: "AI assistants sometimes recommend packages that were never published. PhantomGate finds those names first and stops them before install runs.",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 // Applied before first paint so the page never flashes the wrong theme. A theme the visitor
