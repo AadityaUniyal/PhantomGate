@@ -5,8 +5,9 @@ on:
     paths: ["analyzer/**", ".github/workflows/analyzer.yml"]
   pull_request:
     paths: ["analyzer/**", ".github/workflows/analyzer.yml"]
-  schedule:
-    - cron: "27,57 * * * *"   # ten minutes after each watcher run
+  # Started by Supabase, not GitHub's cron: pg_cron calls private.dispatch_analyzer() at :27 and
+  # :57, which dispatches this workflow only when a static job is queued
+  # (supabase/migrations/20261218000600_dispatch_analyzer.sql). It can also be run by hand.
   workflow_dispatch:
 
 permissions:
@@ -31,7 +32,7 @@ jobs:
       - run: PYTHONPATH=src python -m unittest discover -s tests -v
 
   work:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

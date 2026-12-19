@@ -93,8 +93,13 @@ PYTHONPATH=src python -m unittest discover -s tests
 ```
 
 `analyze` exits with 3 on `block`. `work` needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-On GitHub Actions it runs every 30 minutes (`.github/workflows/analyzer.yml`, ten minutes after the
-watcher) with the same repository secrets as the watcher.
+It runs on GitHub Actions (`.github/workflows/analyzer.yml`) with the same repository secrets as
+the watcher, but Supabase decides when: pg_cron calls `private.dispatch_analyzer()` at :27 and :57
+(ten minutes after each watcher run). That function requeues stale jobs and, only if a `static`
+job is ready, starts the workflow through GitHub's `workflow_dispatch` API, which runs straight
+away, unlike GitHub's own cron. So an empty queue costs no runs. It reads a fine-grained GitHub
+token (this repository only, *Actions: write*) from Supabase Vault under the name
+`github_dispatch_token`; without it, queued jobs wait until someone runs the workflow by hand.
 
 `record_analysis()` stores everything in one transaction: version row, signals, verdict, and a
 critical `verdict_block` alert for `block`. It also completes the job. A failed job goes back to
