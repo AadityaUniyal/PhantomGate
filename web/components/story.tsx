@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Download, PackagePlus, Skull } from "lucide-react";
+import { Bot, Download, PackagePlus, Skull } from "lucide-react";
 
 /** A numbered section of the home page story, headed like a section of an inspection form. */
 export function Chapter({
@@ -94,45 +94,6 @@ export const GATE = [
     body: "Stop the install where it happens: in the terminal, and in CI on every pull request that adds a dependency.",
   },
 ];
-
-/** The attack chain on top, the PhantomGate stage that breaks each link underneath. */
-export function AttackChain() {
-  return (
-    <div className="grid gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-y-0">
-      {ATTACK.map((a, i) => {
-        const g = GATE[i];
-        return (
-          <div key={a.title} className="flex flex-col lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-            <div className="panel relative p-5">
-              <div className="flex items-center justify-between">
-                <a.Icon size={18} strokeWidth={1.5} className="text-block" aria-hidden="true" />
-                <span className="font-mono text-[12px] text-muted tabular">attack · {i + 1}/4</span>
-              </div>
-              <h3 className="mt-3 text-[16px] font-semibold">{a.title}</h3>
-              <p className="mt-2 text-[14px] leading-[22px] text-muted">{a.body}</p>
-              {i < ATTACK.length - 1 && (
-                <ArrowRight
-                  size={16}
-                  strokeWidth={1.5}
-                  className="absolute -right-[18px] top-1/2 hidden -translate-y-1/2 text-subtle lg:block"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-            <div className="mx-auto h-6 w-px border-l border-dashed border-accent" aria-hidden="true" />
-            <div className="rounded-[10px] border border-accent/40 bg-[var(--phantom-bg)] p-5">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-semibold text-accent">{g.name}</h3>
-                <span className="text-right text-[12px] leading-4 text-muted">{g.status}</span>
-              </div>
-              <p className="mt-2 text-[14px] leading-[22px] text-text/90">{g.body}</p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 /** A big measured figure, entered like a line in a ledger. */
 export function Figure({ value, label, note }: { value: string; label: string; note?: React.ReactNode }) {

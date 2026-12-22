@@ -117,7 +117,9 @@ export function EmptyState({ title, children }: { title: string; children: React
 
 export function Terminal({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <figure className="overflow-hidden border-[1.5px] border-ink bg-[#16140f] text-[#ece6d8]">
+    // Terminals are always black, so they carry the dark theme with them: tokens used inside
+    // (text-muted, text-safe…) then resolve to colours that read on black.
+    <figure data-theme="dark" className="overflow-hidden border-[1.5px] border-[#16140f] bg-[#16140f] text-text">
       <figcaption className="flex items-center gap-2 border-b border-[#3a362f] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[#aaa394]">
         <span className="size-2 bg-[#f5c400]" aria-hidden="true" />
         {title}
@@ -125,10 +127,6 @@ export function Terminal({ title, children }: { title: string; children: React.R
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-5">{children}</pre>
     </figure>
   );
-}
-
-export function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="label">{children}</p>;
 }
 
 export function ServiceDown() {
