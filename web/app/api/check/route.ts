@@ -25,8 +25,11 @@ export async function POST(request: Request) {
   const instance = perInstance.hit("all");
   if (!instance.ok) return tooMany(instance);
 
+  // Refuse an oversized body from its declared length before reading it, then check what arrived.
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > MAX_BODY_BYTES) return error(413, "Request too large");
   const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return error(413, "Request too large");
+  if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return error(413, "Request too large");
 
   let body: unknown;
   try {
@@ -47,10 +50,13 @@ export async function POST(request: Request) {
     refs.push({ ecosystem, name, normalized: normalize(ecosystem, name) });
   }
 
-  const stored = await getVerdicts(refs);
+  // The same package listed twice (requests, Requests, python_requests…) is looked up once.
+  const unique = [...new Map(refs.map((r) => [`${r.ecosystem}:${r.normalized}`, r])).values()];
+
+  const stored = await getVerdicts(unique);
   const byKey = new Map((stored ?? []).map((s) => [`${s.ecosystem}:${s.normalized_name}`, s.verdict]));
 
-  const results: CheckResult[] = await mapLimit(refs, REGISTRY_CONCURRENCY, async (r) => {
+  const results: CheckResult[] = await mapLimit(unique, REGISTRY_CONCURRENCY, async (r) => {
     const verdict = byKey.get(`${r.ecosystem}:${r.normalized}`);
     if (verdict) return { ecosystem: r.ecosystem, name: r.name, status: "analysed", level: verdict.level, score: verdict.score };
     const lookup = await registryExists(r.ecosystem, r.name);
