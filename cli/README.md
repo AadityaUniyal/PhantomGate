@@ -95,7 +95,7 @@ Some missing names cannot be registered by anyone, and the engine says so (risk 
 
 `metadata-v2` added these rules, `metadata-v1` the scope check; `metadata-v0` treated every missing name the same. Cached verdicts from an older `metadata-*` engine are ignored.
 
-**Limits:** metadata can only raise a package to `caution`; `block` requires analysis evidence from the PhantomGate service, which is not built yet. A quiet, older package with an innocent-looking profile will score `safe` even if its code is malicious — that is what static and sandbox analysis are for (see [DESIGN.md](../docs/DESIGN.md) §4–5).
+**Limits:** metadata alone can only raise a package to `caution`. A `block` comes from the PhantomGate service, where the static analyzer ([analyzer/](../analyzer)) has read the release. A quiet, older package with an innocent-looking profile that the analyzer has not read will score `safe` even if its code is malicious. Sandbox analysis ([DESIGN.md](../docs/DESIGN.md) §5) is designed but not built.
 
 ## Layout
 

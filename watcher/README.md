@@ -74,8 +74,8 @@ Standard library only, Python 3.11+.
 
 - Direct lookups only. The PyPI new-packages feed (DESIGN.md F4, step 2) is not used yet, so a
   phantom that is registered and then deleted between two runs is missed.
-- Detection delay is up to the schedule interval plus GitHub's scheduling delay, which can be
-  several minutes for scheduled workflows. Each alert records the registry's creation time, so
-  the delay can be measured once registrations happen.
-- GitHub disables scheduled workflows in a repository with no activity for 60 days.
-- The queued static-analysis job has no worker yet.
+- Detection delay is up to the 30-minute schedule. Each alert records the registry's creation
+  time, so the delay can be measured once registrations happen.
+- The queued static-analysis job is picked up by the analyzer (`analyzer/`), which Supabase
+  starts through GitHub's `workflow_dispatch` API. That needs the `github_dispatch_token`
+  secret in Supabase Vault; without it, jobs wait until the workflow is run by hand.

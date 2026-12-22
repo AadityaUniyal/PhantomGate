@@ -32,7 +32,11 @@ All are applied to the hosted project. To apply to a new project, run them in or
 
 ## Security advisor status
 
-After these migrations the advisor reports only two expected notices: `analysis_jobs` and `harvest_hits` have RLS enabled with no policies, which is intentional (service role only). Unused-index notices are expected until the database receives traffic.
+After these migrations the advisor reports only expected notices:
+
+- `analysis_jobs` and `harvest_hits` have RLS enabled with no policies. This is intentional: only the service role uses them.
+- `public_stats()` and `public_watch_history()` are `SECURITY DEFINER` functions callable by `anon`. They return counts and timestamps only, pin `search_path`, and clamp their limits.
+- Unused-index notices, until the database receives more traffic.
 
 ## Secrets
 
