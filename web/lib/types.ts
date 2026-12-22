@@ -3,7 +3,17 @@ import type { Ecosystem } from "./names";
 export type Level = "safe" | "caution" | "block" | "phantom" | "unknown";
 export type Severity = "info" | "warning" | "critical";
 
-export type Reason = { signal?: string; code?: string; weight?: number; message: string };
+export type Reason = {
+  signal?: string;
+  code?: string;
+  weight?: number;
+  message: string;
+  /** Static analysis: where the pattern was found, and the line it was found on. */
+  file?: string;
+  line?: number;
+  evidence?: string;
+  install_time?: boolean;
+};
 
 export type Verdict = {
   level: Level;

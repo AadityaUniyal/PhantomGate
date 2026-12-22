@@ -58,8 +58,13 @@ function Header({ eco, name, children }: { eco: Ecosystem; name: string; childre
   );
 }
 
-function Report({ pkg }: { pkg: PackageReport }) {
+async function Report({ pkg }: { pkg: PackageReport }) {
   const v = pkg.verdict;
+  // The stored row has what the analyzer recorded; the registry adds what a reader expects to see
+  // next to a verdict (downloads, licence, source). Cached for an hour; a failure leaves the stored facts.
+  const facts = await registryFacts(pkg.ecosystem, pkg.name).catch(() => undefined);
+  const repo = facts?.repositoryUrl ?? pkg.repository_url;
+  const downloads = facts?.weeklyDownloads ?? pkg.weekly_downloads;
   const phantom = pkg.phantom[0];
   const versions = [...pkg.versions].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
   const history = [...pkg.history].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -71,9 +76,10 @@ function Report({ pkg }: { pkg: PackageReport }) {
           View on {ECOSYSTEM_LABEL[pkg.ecosystem]} <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
         </a>
       </Header>
+      {facts?.description && <p className="mt-3 max-w-3xl text-[17px] leading-7 text-muted">{facts.description}</p>}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-6">
           {v ? (
             <section className="panel p-6" aria-labelledby="verdict-h">
               <div className="flex items-baseline justify-between gap-4">
@@ -107,10 +113,11 @@ function Report({ pkg }: { pkg: PackageReport }) {
                       <span className="font-mono text-[13px] text-muted tabular">weight {s.weight}</span>
                       <span className="ml-auto text-[13px] text-muted">{s.engine_version}</span>
                     </div>
+                    <Where evidence={s.evidence} />
                     {s.evidence && Object.keys(s.evidence).length > 0 && (
                       <details className="mt-1">
                         <summary className="cursor-pointer text-[13px] text-muted">Raw evidence</summary>
-                        <pre className="mt-2 overflow-x-auto rounded-md bg-surface-2 p-3 font-mono text-[12px] leading-4">
+                        <pre className="mt-2 overflow-x-auto bg-surface-2 p-3 font-mono text-[12px] leading-4">
                           {JSON.stringify(s.evidence, null, 2)}
                         </pre>
                       </details>
@@ -122,7 +129,7 @@ function Report({ pkg }: { pkg: PackageReport }) {
           )}
         </div>
 
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6">
           <section className="panel p-5" aria-labelledby="timeline-h">
             <h2 id="timeline-h" className="label text-text">Timeline</h2>
             <ol className="mt-3 space-y-3 border-l border-border-strong pl-4 text-[14px]">
@@ -141,10 +148,15 @@ function Report({ pkg }: { pkg: PackageReport }) {
           <section className="panel p-5" aria-labelledby="facts-h">
             <h2 id="facts-h" className="label text-text">Registry facts</h2>
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
-              <Fact label="Latest version" value={pkg.latest_version} mono />
-              <Fact label="Maintainers" value={pkg.maintainer_count?.toString()} mono />
-              <Fact label="Weekly downloads" value={pkg.weekly_downloads != null ? number(pkg.weekly_downloads) : null} mono />
-              <Fact label="Repository" value={pkg.repository_url ? <a className="link break-all" href={pkg.repository_url} rel="nofollow noopener">{pkg.repository_url}</a> : null} />
+              <Fact label="Latest version" value={facts?.latestVersion ?? pkg.latest_version} mono />
+              {pkg.maintainer_count != null && <Fact label="Maintainers" value={pkg.maintainer_count.toString()} mono />}
+              <Fact label={pkg.ecosystem === "npm" ? "Downloads, last week" : "Weekly downloads"} value={downloads != null ? number(downloads) : null} mono />
+              {facts?.license && <Fact label="Licence" value={facts.license} />}
+              {facts?.firstPublished && <Fact label="First published" value={<Time iso={facts.firstPublished} />} />}
+              <Fact
+                label="Source"
+                value={repo ? <a className="link break-all" href={repo} rel="nofollow noopener">{repo.replace(/^https?:\/\//, "")}</a> : null}
+              />
               <Fact label="Last checked" value={pkg.last_checked_at ? absoluteTime(pkg.last_checked_at) : null} />
             </dl>
           </section>
@@ -178,10 +190,43 @@ function Reasons({ reasons }: { reasons: Reason[] }) {
           <span className="mt-0.5 w-8 shrink-0 text-right font-mono text-[13px] text-muted tabular" aria-label={r.weight != null ? `weight ${r.weight}` : undefined}>
             {r.weight != null && r.weight > 0 ? `+${r.weight}` : r.weight ?? ""}
           </span>
-          <span>{r.message}</span>
+          <div className="min-w-0 flex-1">
+            <p>
+              {r.message}
+              {r.install_time && (
+                <span className="ml-2 inline-block border border-caution px-1.5 align-middle font-mono text-[10px] uppercase leading-4 tracking-[0.08em] text-caution">
+                  install-time
+                </span>
+              )}
+            </p>
+            {r.file && (
+              <p className="mt-1 break-all font-mono text-[12px] leading-5 text-muted">
+                {r.file}
+                {r.line ? `:${r.line}` : ""}
+              </p>
+            )}
+            {r.evidence && (
+              <code className="mt-1 block overflow-x-auto whitespace-pre border-l-2 border-border-strong bg-surface-2 px-3 py-1.5 font-mono text-[12px] leading-5 text-text">
+                {r.evidence}
+              </code>
+            )}
+          </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** "file:line" and the matched line from a static-analysis signal, when it has them. */
+function Where({ evidence }: { evidence: unknown }) {
+  const e = (evidence ?? {}) as { file?: unknown; line?: unknown; evidence?: unknown };
+  if (typeof e.file !== "string" || !e.file) return null;
+  return (
+    <p className="mt-1 break-all font-mono text-[12px] leading-5 text-muted">
+      {e.file}
+      {typeof e.line === "number" && e.line > 0 ? `:${e.line}` : ""}
+      {typeof e.evidence === "string" && e.evidence && <span className="text-text"> · {e.evidence}</span>}
+    </p>
   );
 }
 
