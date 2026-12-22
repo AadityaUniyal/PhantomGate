@@ -14,6 +14,7 @@ export const SITE_NAV: NavItem[] = [
 export const APP_NAV = [
   { href: "/dashboard", label: "Overview", blurb: "Live status at a glance", group: "Monitor" },
   { href: "/feed", label: "Live feed", blurb: "Alerts as they happen", group: "Monitor" },
+  { href: "/packages", label: "Packages", blurb: "Every package the analyzer has read", group: "Monitor" },
   { href: "/phantoms", label: "Registry", blurb: "Invented names someone registered", group: "Monitor" },
   { href: "/check", label: "Check", blurb: "Paste a manifest, see what's fake", group: "Tools" },
 ] as const;
@@ -27,8 +28,8 @@ export const NAV: NavItem[] = [
   { href: "/docs", label: "Docs", blurb: "CLI, GitHub Action, verdicts" },
 ];
 
-/** True when `href` is the current section (a section owns its sub-paths; /p/* belongs to Check). */
+/** True when `href` is the current section (a section owns its sub-paths; /p/* belongs to Packages). */
 export function isActive(pathname: string, href: string): boolean {
-  if (href === "/check" && pathname.startsWith("/p/")) return true;
+  if (href === "/packages" && pathname.startsWith("/p/")) return true;
   return pathname === href || pathname.startsWith(href + "/");
 }

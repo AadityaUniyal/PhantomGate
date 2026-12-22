@@ -7,6 +7,7 @@ const PAGES: { path: string; priority: number; changeFrequency: "hourly" | "week
   { path: "/check", priority: 0.9, changeFrequency: "monthly" },
   { path: "/dashboard", priority: 0.8, changeFrequency: "hourly" },
   { path: "/feed", priority: 0.7, changeFrequency: "hourly" },
+  { path: "/packages", priority: 0.7, changeFrequency: "hourly" },
   { path: "/phantoms", priority: 0.7, changeFrequency: "hourly" },
   { path: "/research", priority: 0.8, changeFrequency: "monthly" },
   { path: "/docs", priority: 0.8, changeFrequency: "monthly" },

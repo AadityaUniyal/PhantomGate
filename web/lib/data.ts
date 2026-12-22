@@ -1,7 +1,7 @@
 import "server-only";
 import { SUPABASE_KEY, SUPABASE_URL } from "./config";
 import type { Ecosystem } from "./names";
-import type { Alert, Level, PackageReport, Phantom, PublicStats } from "./types";
+import type { Alert, AnalysedPackage, Level, PackageReport, Phantom, PublicStats } from "./types";
 
 // Reads go through Supabase's REST API with the publishable key, so the site sees exactly
 // what row-level security lets any visitor see. Responses are cached for a short time.
@@ -32,6 +32,21 @@ const ALERT_SELECT = "id,severity,kind,title,details,created_at,package:packages
 export async function getAlerts(limit = 50): Promise<Alert[] | null> {
   try {
     return await rest<Alert[]>(`alerts?select=${ALERT_SELECT}&order=created_at.desc&limit=${limit}`, { revalidate: 30 });
+  } catch {
+    return null;
+  }
+}
+
+/** Every package with a current verdict. Packages are public rows; phantom names are not among them unless registered. */
+export async function getAnalysedPackages(): Promise<AnalysedPackage[] | null> {
+  const select =
+    "ecosystem,name,latest_version," +
+    "verdict:verdicts!packages_current_verdict_fk(level,score,reasons,created_at)," +
+    "versions:package_versions(version,has_install_hooks)";
+  try {
+    return await rest<AnalysedPackage[]>(`packages?select=${select}&current_verdict_id=not.is.null&order=name.asc&limit=1000`, {
+      revalidate: 60,
+    });
   } catch {
     return null;
   }

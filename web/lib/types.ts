@@ -15,6 +15,15 @@ export type Reason = {
   install_time?: boolean;
 };
 
+/** One row of the analysed-packages list. */
+export type AnalysedPackage = {
+  ecosystem: "pypi" | "npm";
+  name: string;
+  latest_version: string | null;
+  verdict: { level: Level; score: number; reasons: Reason[]; created_at: string } | null;
+  versions: { version: string; has_install_hooks: boolean | null }[];
+};
+
 export type Verdict = {
   level: Level;
   score: number;

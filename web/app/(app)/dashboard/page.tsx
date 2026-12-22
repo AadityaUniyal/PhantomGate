@@ -124,11 +124,15 @@ export default async function DashboardPage() {
               Analysis
             </h2>
             <p className="mt-0.5 text-[13px] text-muted">
-              When a watched name is registered, the analyzer reads the new package without running it.
+              The analyzer reads packages without running them: any watched name that gets registered, and popular packages
+              as a check on false alarms.{" "}
+              <Link href="/packages" className="link text-text">
+                All analysed packages
+              </Link>
             </p>
             {stats.analysis.packages === 0 ? (
               <p className="mt-4 text-[14px] text-muted">
-                No package has needed analysis yet: none of the watched names has been registered.
+                Nothing analysed yet: none of the watched names has been registered.
               </p>
             ) : (
               <div className="mt-5">
