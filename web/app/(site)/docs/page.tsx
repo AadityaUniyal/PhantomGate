@@ -18,6 +18,18 @@ const TOC = [
   { id: "privacy", label: "How a check stays private" },
   { id: "scan", label: "What scan reads" },
   { id: "action", label: "GitHub Action" },
+  { id: "api", label: "HTTP API" },
+];
+
+const API_CURL = `curl -s https://phantomgate.vercel.app/api/check \\
+  -H 'Content-Type: application/json' \\
+  -d '{"packages":[{"ecosystem":"pypi","name":"requests"},{"ecosystem":"npm","name":"esbuild"}]}'`;
+
+const API_STATUS: [string, string][] = [
+  ["analysed", "PhantomGate has a verdict: level (safe, caution, block, phantom) and score 0–100 are included."],
+  ["exists", "Published on the registry but not analysed. Existing does not mean safe."],
+  ["missing", "No package with this name exists on the registry: treat it as a phantom."],
+  ["error", "The registry could not be reached in time. Nothing is known; retry."],
 ];
 
 const FLAGS: [string, string, string][] = [
@@ -190,6 +202,27 @@ export default function DocsPage() {
           <p>
             Outputs: <Code>checked</Code>, <Code>unchanged</Code>, <Code>caution</Code>, <Code>block</Code>, <Code>phantom</Code>,{" "}
             <Code>unknown</Code>.
+          </p>
+        </DocSection>
+
+        <DocSection id="api" title="The check API">
+          <p>
+            The Check page calls a public endpoint you can call too. No key is needed. It checks existence and returns a
+            stored verdict when there is one; unlike the CLI, it sends the names themselves, so use the CLI for names you
+            would rather not share.
+          </p>
+          <Terminal title="POST /api/check" copy={API_CURL.replace(/\\\n\s*/g, " ")}>
+            <span className="text-muted">$ </span>
+            {API_CURL}
+            {"\n\n"}
+            <span className="text-muted">{'{ "results": [ { "ecosystem": "pypi", "name": "requests", "status": "analysed", "level": "safe", "score": 15 }, … ], "service": "ok" }'}</span>
+          </Terminal>
+          <RefTable head={["status", "Meaning"]} rows={API_STATUS} />
+          <p>
+            Limits: up to 50 packages and 32 KB per request, and 20 requests a minute per address (<Code>429</Code> with{" "}
+            <Code>Retry-After</Code> beyond that; every response carries <Code>RateLimit-Remaining</Code>). A malformed body or
+            an invalid name returns <Code>400</Code>. <Code>service: &quot;unavailable&quot;</Code> means the verdict
+            database did not answer and the results are registry checks only.
           </p>
         </DocSection>
 
