@@ -4,7 +4,7 @@
 
 **Catches the packages AI coding assistants invent, before someone registers them and you install them.**
 
-`Ecosystems: PyPI, npm` · [Live site](https://phantomgate.vercel.app) · [Design document](docs/DESIGN.md) · [Harvest results](harvester/RESULTS.md)
+`Ecosystems: PyPI, npm` · `License: MIT` · [Live site](https://phantomgate.vercel.app) · [Design document](docs/DESIGN.md) · [Harvest results](harvester/RESULTS.md)
 
 </div>
 
@@ -152,3 +152,7 @@ Each component has its own README with setup, tests and limits.
 ```
 
 CI runs the same checks on every push (`.github/workflows/`); the CLI is tested on Linux, Windows and macOS.
+
+## License
+
+[MIT](LICENSE). The PyPI standard-library name lists (`pypi_stdlib.txt`) are generated from [pypi/stdlib-list](https://github.com/pypi/stdlib-list), also MIT.
