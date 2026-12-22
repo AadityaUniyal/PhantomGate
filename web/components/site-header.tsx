@@ -13,8 +13,18 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  // Close the mobile menu whenever the route changes.
+  // Close the mobile menu whenever the route changes, and on Escape (focus goes back to the button).
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      document.getElementById("menu-button")?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <header className="sticky top-0 z-40 border-b-[1.5px] border-ink bg-bg">
@@ -59,6 +69,7 @@ export function SiteHeader() {
           </Link>
           <button
             type="button"
+            id="menu-button"
             className="btn-ghost grid size-9 place-items-center md:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
