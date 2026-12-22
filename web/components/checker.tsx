@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheckBig, Loader2, ShieldCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PackageName } from "@/components/ui";
 import { VerdictBadge } from "@/components/verdict";
 import { MAX_PACKAGES, parseInput, type Ref } from "@/lib/manifest";
@@ -51,6 +51,7 @@ export function Checker() {
 
   async function run(e?: React.FormEvent) {
     e?.preventDefault();
+    if (loading) return;
     if (parsed.packages.length === 0) {
       setError("No package names found. Paste a requirements.txt, a package.json, install commands, or pypi:/npm: names.");
       return;
@@ -124,7 +125,7 @@ export function Checker() {
             {(["pypi", "npm"] as const).map((eco) => (
               <label
                 key={eco}
-                className={`cursor-pointer rounded-md border px-2.5 py-1 ${
+                className={`cursor-pointer border px-2.5 py-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
                   fallback === eco ? "border-ink bg-ink text-bg" : "border-border-strong text-muted hover:text-text"
                 }`}
               >
@@ -158,14 +159,14 @@ export function Checker() {
         {rows ? (
           <Results rows={rows} skipped={parsed.skipped} serviceDown={serviceDown} />
         ) : (
-          <div className="grid h-full min-h-[320px] place-items-center rounded-[10px] border border-dashed border-border-strong p-8 text-center">
+          <div className="grid h-full min-h-[320px] place-items-center border-[1.5px] border-dashed grid-paper border-border-strong p-8 text-center">
             <div className="max-w-sm">
               <ShieldCheck size={28} strokeWidth={1.25} className="mx-auto text-accent" aria-hidden="true" />
               <p className="mt-3 font-medium">Results appear here</p>
               <p className="mt-1 text-[14px] leading-[22px] text-muted">
                 Each package is checked against PhantomGate&apos;s analysis and against PyPI or npm, most severe first. Press{" "}
-                <kbd className="rounded border border-border-strong px-1 font-mono text-[12px]">Ctrl</kbd>+
-                <kbd className="rounded border border-border-strong px-1 font-mono text-[12px]">Enter</kbd> to run.
+                <kbd className="border border-border-strong px-1 font-mono text-[12px]">Ctrl</kbd>+
+                <kbd className="border border-border-strong px-1 font-mono text-[12px]">Enter</kbd> to run.
               </p>
             </div>
           </div>
@@ -181,9 +182,18 @@ function Results({ rows, skipped, serviceDown }: { rows: Row[]; skipped: { line:
   const failed = rows.filter((r) => r.status === "error").length;
   const clean = missing === 0 && risky === 0 && failed === 0;
 
+  // Move focus to the verdict when a check finishes. On a phone the results sit below the form, out
+  // of sight; focus scrolls them into view and makes a screen reader read the summary.
+  const summary = useRef<HTMLDivElement>(null);
+  useEffect(() => summary.current?.focus(), [rows]);
+
   return (
     <div className="arrive">
-      <div className={`panel flex items-start gap-3 p-4 ${clean ? "" : "border-phantom/50"}`}>
+      <div
+        ref={summary}
+        tabIndex={-1}
+        className={`panel flex scroll-mt-24 items-start gap-3 p-4 outline-none ${clean ? "" : "border-phantom/50"}`}
+      >
         {clean ? (
           <CircleCheckBig size={20} className="mt-0.5 shrink-0 text-safe" aria-hidden="true" />
         ) : (
@@ -193,10 +203,10 @@ function Results({ rows, skipped, serviceDown }: { rows: Row[]; skipped: { line:
         )}
         <p className="text-[14px] leading-[22px]">
           {clean ? (
-            <>All {rows.length} packages exist on their registries and none is flagged.</>
+            <>{rows.length === 1 ? "The package exists on its registry and is not flagged." : `All ${rows.length} packages exist on their registries and none is flagged.`}</>
           ) : (
             <>
-              {missing > 0 && <strong>{missing} do not exist. </strong>}
+              {missing > 0 && <strong>{missing} {missing === 1 ? "does" : "do"} not exist. </strong>}
               {risky > 0 && <strong>{risky} flagged by analysis. </strong>}
               {failed > 0 && <>{failed} could not be checked. </>}
               <span className="text-muted">Don&apos;t install the flagged ones until you know what they are.</span>
