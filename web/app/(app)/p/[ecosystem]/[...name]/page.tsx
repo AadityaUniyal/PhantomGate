@@ -22,7 +22,15 @@ async function resolve(params: Params): Promise<{ eco: Ecosystem; name: string }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { eco, name } = await resolve(params);
-  return { title: `${name} (${ECOSYSTEM_LABEL[eco]})`, description: `PhantomGate report for the ${ECOSYSTEM_LABEL[eco]} package ${name}.` };
+  // Any valid name in the address renders a page, so search engines index only packages PhantomGate
+  // knows. Otherwise a crawled link would turn the site into a public list of made-up names that a
+  // squatter could register. getPackage is the same cached request the page makes.
+  const known = await getPackage(eco, normalize(eco, name));
+  return {
+    title: `${name} (${ECOSYSTEM_LABEL[eco]})`,
+    description: `PhantomGate report for the ${ECOSYSTEM_LABEL[eco]} package ${name}.`,
+    ...(known ? {} : { robots: { index: false, follow: true } }),
+  };
 }
 
 export default async function PackagePage({ params }: { params: Params }) {
