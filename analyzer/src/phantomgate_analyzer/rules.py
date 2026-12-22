@@ -122,6 +122,22 @@ def snippet(text: str, start: int) -> tuple[int, str]:
     return line_no, line.replace("\t", " ")[:160]
 
 
+HASH_COMMENT_EXT = (".py", ".pyi", ".sh", ".cfg", ".toml", ".ini", ".txt")
+SLASH_COMMENT_EXT = (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx")
+
+
+def on_comment_line(path: str, text: str, pos: int) -> bool:
+    """True if the line holding `pos` is only a comment: `#` in Python and shell files,
+    `//`, `/*` or a `*` block-comment continuation in JavaScript and TypeScript."""
+    start = text.rfind("\n", 0, pos) + 1
+    head = text[start:pos].lstrip()
+    if path.endswith(HASH_COMMENT_EXT):
+        return head.startswith("#")
+    if path.endswith(SLASH_COMMENT_EXT):
+        return head.startswith(("//", "/*", "*"))
+    return False
+
+
 # --- install-time detection -----------------------------------------------------------
 
 def npm_hooks(listing: Listing) -> dict[str, str]:
@@ -190,21 +206,28 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
                                    "once the package is installed.", m.path, ln, ev, True))
                 break
 
-        def first(rx: re.Pattern, signal: str, message: str, only_install: bool = False) -> None:
+        def first(rx: re.Pattern, signal: str, message: str, only_install: bool = False,
+                  skip_comments: bool = False) -> None:
             if only_install and not it:
                 return
             if not may_match(PATTERN_NAMES[id(rx)], text, lower):
                 return
-            match = rx.search(text)
-            if match:
+            for match in rx.finditer(text):
+                # A link in a comment cannot be contacted. Comment lines are skipped only outside
+                # install-time code, so a comment-shaped line can never hide a decisive finding there.
+                if skip_comments and not it and on_comment_line(m.path, text, match.start()):
+                    continue
                 ln, ev = snippet(text, match.start())
                 out.append(Finding(signal, message, m.path, ln, ev, it))
+                return
 
         first(OBFUSCATED_EXEC, "obfuscated_exec", "Executes code that is decoded or decompressed at run time.")
-        first(CREDENTIAL_PATHS, "credential_access", "Refers to a credential or browser-profile location.")
+        first(CREDENTIAL_PATHS, "credential_access", "Refers to a credential or browser-profile location.",
+              skip_comments=True)
         first(EXFIL_HOSTS, "exfil_endpoint", "Contacts a service often used to receive stolen data "
-                                             "(webhook, paste or tunnelling site).")
-        first(RAW_IP_URL, "raw_ip_url", "Contains a URL with a bare IP address instead of a host name.")
+                                             "(webhook, paste or tunnelling site).", skip_comments=True)
+        first(RAW_IP_URL, "raw_ip_url", "Contains a URL with a bare IP address instead of a host name.",
+              skip_comments=True)
         first(ENV_HARVEST, "env_harvest", "Collects every environment variable (tokens and keys usually live there).")
         first(NETWORK, "network_at_install", "Makes network requests from install-time code.", only_install=True)
         first(SHELL, "shell_at_install", "Runs shell commands from install-time code.", only_install=True)

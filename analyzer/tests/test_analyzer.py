@@ -155,6 +155,26 @@ class Rules(unittest.TestCase):
         f = findings_for("npm", npm_pkg(None, {"index.js": text}), "x.tgz")
         self.assertEqual(f, [])
 
+    def test_link_in_a_comment_is_not_contact(self):
+        # core-js once matched a pastebin link inside a code comment.
+        text = ("// crashes when debugging (https://pastebin.com/abc)\n"
+                "/* see https://pastebin.com/def */\n"
+                " * http://10.0.0.1/ in a doc comment\n")
+        f = findings_for("npm", npm_pkg(None, {"lib/a.js": text}), "x.tgz")
+        self.assertEqual(f, [])
+        f = findings_for("pypi", wheel({"zz/a.py": "# old notes at https://pastebin.com/abc\n"}), "x.whl")
+        self.assertEqual(f, [])
+
+    def test_link_in_code_still_counts(self):
+        f = findings_for("npm", npm_pkg(None, {"lib/a.js": "const u = 'https://pastebin.com/raw/x'; // fetch it\n"}), "x.tgz")
+        self.assertIn("exfil_endpoint", {x.signal for x in f})
+
+    def test_comment_lines_count_in_install_time_code(self):
+        # A comment-shaped line can sit inside a multi-line string, so install-time code skips nothing.
+        f = findings_for("npm", npm_pkg({"postinstall": "node post.js"},
+                                        {"post.js": "const u = `\n// https://pastebin.com/raw/x`;\n"}), "x.tgz")
+        self.assertIn(("exfil_endpoint", True), {(x.signal, x.install_time) for x in f})
+
 
 def fake_registry(files: dict[str, bytes], doc_url: str, doc: dict):
     def get(url, limit):

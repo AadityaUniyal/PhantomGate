@@ -61,17 +61,22 @@ clients, and packages that ship `.pth` files.
 | Result | Count | Packages |
 |---|---|---|
 | `block` | **0 / 40** | – (95% Wilson upper bound: 8.8%) |
-| `caution` | 5 | esbuild (install script downloads a binary and spawns a process), coverage, setuptools and pywin32 (`.pth` startup hooks), core-js (postinstall script, plus a pastebin link in a code comment) |
-| `safe` | 35 | react, lodash, express, chalk, commander, axios, typescript, webpack, sharp, bcrypt, node-gyp, puppeteer, husky, electron, sqlite3, dotenv, ws, jsonwebtoken, requests, django, flask, boto3, paramiko, cryptography, pyyaml, pytest, keyring, virtualenv, urllib3, click, pydantic, sqlalchemy, httpx, rich, awscli |
+| `caution` | 4 | esbuild (install script downloads a binary and spawns a process), coverage, setuptools and pywin32 (`.pth` startup hooks) |
+| `safe` | 36 | react, lodash, express, chalk, commander, axios, typescript, webpack, sharp, bcrypt, node-gyp, puppeteer, husky, electron, sqlite3, dotenv, ws, jsonwebtoken, core-js, requests, django, flask, boto3, paramiko, cryptography, pyyaml, pytest, keyring, virtualenv, urllib3, click, pydantic, sqlalchemy, httpx, rich, awscli |
 
-The five `caution` results describe real install-time behaviour, so they are accurate, but
-they would be noise for users. Today only registered phantom names are analysed, so these
-verdicts do not reach anyone.
+Re-run on 22 Dec 2026 against the then-latest versions, after the comment fix below. The four
+`caution` results describe real install-time behaviour, so they are accurate, but they would be
+noise if every install were gated on them. The 40 results are stored as reference reports, so
+the web app's package pages show what the analyzer read for these packages.
 
-This first run found two pattern bugs, both fixed and covered by tests:
+The runs found three pattern bugs, all fixed and covered by tests:
 
 - `requestbin` matched inside `apiRequestBinary` (typescript).
 - `interact.sh` matched inside `interact.ShowInteractiveWindow` (pywin32).
+- A pastebin link inside a code comment counted as an exfiltration endpoint (core-js, which
+  was `caution` 35 in the first run). Credential paths, exfiltration hosts and bare-IP URLs now
+  skip comment-only lines, but only outside install-time code: there, a comment-shaped line can
+  sit inside a multi-line string, so nothing is skipped.
 
 It also found that awscli took 289 s because it ships about 70 MB of JSON API models. Large data
 JSON is now skipped (code that loads it is still scanned), which brought it to 36 s.

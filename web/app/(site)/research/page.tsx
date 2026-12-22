@@ -152,14 +152,15 @@ export default async function ResearchPage() {
         <div className="grid gap-6 md:grid-cols-[1fr_1.4fr]">
           <div className="grid grid-cols-3 gap-3 text-center">
             <Count value="0" label="block" tone="text-block" />
-            <Count value="5" label="caution" tone="text-caution" />
-            <Count value="35" label="safe" tone="text-safe" />
+            <Count value="4" label="caution" tone="text-caution" />
+            <Count value="36" label="safe" tone="text-safe" />
           </div>
           <div className="text-[14px] leading-[22px] text-muted">
             <p>
               We ran the static analyzer on 40 popular packages (20 npm, 20 PyPI), including hard cases such as binary
-              downloaders and SSH clients. None was blocked (95% upper bound 8.8%). The five cautions — esbuild, coverage,
-              setuptools, pywin32 and core-js — describe real install-time behaviour.
+              downloaders and SSH clients. None was blocked (95% upper bound 8.8%). The four cautions — esbuild, coverage,
+              setuptools and pywin32 — describe real install-time behaviour. A fifth, core-js, came from a link inside a code
+              comment; comment lines no longer count outside install-time code.
             </p>
             <p className="mt-3">
               <strong className="text-text">Not measured yet: detection of real malware.</strong> The tests use inert synthetic
