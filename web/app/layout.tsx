@@ -23,16 +23,17 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-// Applied before first paint so the page never flashes the wrong theme. A theme the visitor
-// picked with the toggle wins; otherwise follow the system setting, and keep following it.
+// Applied before first paint so the page never flashes the wrong theme. Dark is the default:
+// it is how developer and security tooling usually looks, and terminals read natively in it.
+// A theme the visitor picked with the toggle wins and is remembered.
 // Entrance animations wait for the first rendered frame (the "motion" class).
-const themeScript = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),s=function(){var t=localStorage.getItem("theme");d.dataset.theme=t==="light"||t==="dark"?t:m.matches?"light":"dark"};s();m.addEventListener("change",s);requestAnimationFrame(function(){d.classList.add("motion")})}catch(e){}`;
+const themeScript = `try{var d=document.documentElement,t=localStorage.getItem("theme");d.dataset.theme=t==="light"?"light":"dark";requestAnimationFrame(function(){d.classList.add("motion")})}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      data-theme="light"
+      data-theme="dark"
       suppressHydrationWarning
       className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >

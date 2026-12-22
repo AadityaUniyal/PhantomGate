@@ -48,7 +48,7 @@ No environment variable is required; the publishable Supabase key in `lib/config
 
 ## Design
 
-Tokens, type and motion follow DESIGN.md §13, the "checkpoint" system: paper and ink with hazard yellow as the only signal colour, light by default (following the system setting) with a dark theme, condensed Archivo for display, IBM Plex Sans and Mono (every package name in mono), verdicts shown as ruled labels or ink stamps that always carry an icon or label as well as colour, and `prefers-reduced-motion` respected. `tests/contrast.test.mjs` checks that every text colour reaches 4.5:1 on the background and both surfaces in both themes; it caught one light-theme colour from the design doc (4.47:1) that is now corrected.
+Tokens, type and motion follow DESIGN.md §13, the "checkpoint" system: paper and ink with hazard yellow as the only signal colour, dark by default with a light ("paper") theme the visitor can choose, condensed Archivo for display, IBM Plex Sans and Mono (every package name in mono), verdicts shown as ruled labels or ink stamps that always carry an icon or label as well as colour, and `prefers-reduced-motion` respected. `tests/contrast.test.mjs` checks that every text colour reaches 4.5:1 on the background and both surfaces in both themes; it caught one light-theme colour from the design doc (4.47:1) that is now corrected.
 
 Pages are rendered on the server and cached for 30–60 seconds; the feed then updates in the browser over Realtime.
 

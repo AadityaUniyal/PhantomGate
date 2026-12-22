@@ -592,7 +592,7 @@ PhantomGate is an inspection post for packages, so the interface borrows from on
 
 ### 13.2 Colour
 
-Light ("paper") is the default and the theme follows the visitor's system setting until they pick one; dark ("the post at night") is fully supported. Tokens are CSS custom properties in `web/app/globals.css`, consumed by Tailwind.
+Dark ("the post at night") is the default, because that is how developer and security tooling usually looks and terminal output reads natively in it; light ("paper") is fully supported and a visitor's choice is remembered. Tokens are CSS custom properties in `web/app/globals.css`, consumed by Tailwind.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|

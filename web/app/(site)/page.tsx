@@ -105,9 +105,19 @@ export default async function Home() {
               <div className="mt-6">
                 <p className="label mb-2">Or gate installs in your terminal</p>
                 <div data-theme="dark" className="flex items-center gap-3 border-[1.5px] border-[#16140f] bg-[#16140f] py-2.5 pl-4 pr-3 font-mono text-[12.5px] text-text">
-                  <code className="min-w-0 flex-1 break-all">
+                  <code className="min-w-0 flex-1">
                     <span className="text-muted select-none">$ </span>
-                    {CLI_INSTALL}
+                    {/* Break only after a slash, never inside a word. */}
+                    {CLI_INSTALL.split("/").map((part, i, all) => (
+                      <span key={i}>
+                        {part}
+                        {i < all.length - 1 && (
+                          <>
+                            /<wbr />
+                          </>
+                        )}
+                      </span>
+                    ))}
                   </code>
                   <CopyButton text={CLI_INSTALL} className="shrink-0 text-muted" />
                 </div>
