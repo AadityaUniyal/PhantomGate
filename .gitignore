@@ -47,8 +47,10 @@ workers/.cache/
 *.tgz
 *.whl
 
-# Claude Code local settings
-.claude/settings.local.json
+# Local editor and assistant tooling (not part of the project)
+.claude/
+AGENTS.md
+CLAUDE.md
 
 # Harvester output: raw model responses and phantom names. Unregistered phantom names
 # must never be published (they are a target list for attackers), so this stays local.
