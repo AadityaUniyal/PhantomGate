@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { packagePath, parseRef } from "@/lib/names";
 
 /** "pypi:requests" or "npm:@types/node" → the package report page. */
@@ -11,6 +11,23 @@ export function SearchBox({ large = false }: { large?: boolean }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
+  const input = useRef<HTMLInputElement>(null);
+
+  // "/" jumps to search, as on GitHub and most docs sites. Only the first visible search box on
+  // the page answers, and never while the visitor is typing in another field.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const first = [...document.querySelectorAll<HTMLInputElement>("input[data-search]")].find((el) => el.offsetParent);
+      if (first !== input.current) return;
+      e.preventDefault();
+      input.current?.focus();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,6 +56,9 @@ export function SearchBox({ large = false }: { large?: boolean }) {
       >
         <Search size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-text" />
         <input
+          ref={input}
+          data-search=""
+          aria-keyshortcuts="/"
           id={`${errorId}-input`}
           value={value}
           onChange={(e) => {
@@ -54,6 +74,11 @@ export function SearchBox({ large = false }: { large?: boolean }) {
             large ? "text-[16px]" : "w-44 text-[13px] lg:w-52"
           }`}
         />
+        {!large && !value && (
+          <kbd className="pointer-events-none hidden border border-border-strong px-1.5 font-mono text-[11px] leading-4 text-muted sm:inline" aria-hidden="true">
+            /
+          </kbd>
+        )}
         {large && (
           <button type="submit" className="btn-primary h-10 px-4 text-[13px] uppercase tracking-[0.08em] shadow-none hover:shadow-none">
             Look up
