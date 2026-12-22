@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight, Boxes, GitPullRequest, Package, SquareTerminal } from "lucide-react";
 import { Stamp } from "@/components/verdict";
 import { AlertRow } from "@/components/alerts";
+import { CopyButton } from "@/components/copy-button";
 import { HeroDemo } from "@/components/hero-demo";
 import { SearchBox } from "@/components/search-box";
 import { ModelChart } from "@/components/model-chart";
@@ -9,7 +10,7 @@ import { ProductTour } from "@/components/product-tour";
 import { ScrollStory } from "@/components/scroll-story";
 import { Chapter, Figure } from "@/components/story";
 import { EmptyState, LiveIndicator, ServiceDown, Stat, Time } from "@/components/ui";
-import { REPO_URL } from "@/lib/config";
+import { CLI_INSTALL, REPO_URL } from "@/lib/config";
 import { getAlerts, getStats } from "@/lib/data";
 import { number, percent } from "@/lib/format";
 
@@ -83,7 +84,7 @@ export default async function Home() {
               runs.
             </p>
             <div className="rise rise-4 mt-9 max-w-xl">
-              <p className="label mb-2">Declare a package</p>
+              <p className="label mb-2">Check a name before you install it</p>
               <SearchBox large />
               <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 text-[13px] text-muted">
                 <span className="label">Try</span>
@@ -101,6 +102,16 @@ export default async function Home() {
                   check a whole file
                 </Link>
               </p>
+              <div className="mt-6">
+                <p className="label mb-2">Or gate installs in your terminal</p>
+                <div data-theme="dark" className="flex items-center gap-3 border-[1.5px] border-[#16140f] bg-[#16140f] py-2.5 pl-4 pr-3 font-mono text-[12.5px] text-text">
+                  <code className="min-w-0 flex-1 break-all">
+                    <span className="text-muted select-none">$ </span>
+                    {CLI_INSTALL}
+                  </code>
+                  <CopyButton text={CLI_INSTALL} className="shrink-0 text-muted" />
+                </div>
+              </div>
             </div>
           </div>
           <div className="rise rise-3">
@@ -277,7 +288,7 @@ export default async function Home() {
               </p>
             </div>
             <div>
-              <p className="label mb-2">Declare a package</p>
+              <p className="label mb-2">Check a name before you install it</p>
               <SearchBox large />
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <span className="label w-full">The four verdicts</span>

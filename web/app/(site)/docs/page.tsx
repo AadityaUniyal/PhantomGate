@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Terminal } from "@/components/ui";
 import { VerdictBadge } from "@/components/verdict";
-import { REPO_URL } from "@/lib/config";
+import { CLI_INSTALL, REPO_URL } from "@/lib/config";
 import type { Level } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -80,13 +80,16 @@ export default function DocsPage() {
         </p>
 
         <DocSection id="start" title="Quick start">
-          <p>The CLI is a single Go binary. Build it from source (Go 1.24 or newer):</p>
-          <Terminal title="terminal">
-            <span className="text-muted">$ </span>git clone {REPO_URL}{"\n"}
-            <span className="text-muted">$ </span>cd PhantomGate/cli{"\n"}
-            <span className="text-muted">$ </span>go build -o bin/phantomgate ./cmd/phantomgate{"\n"}
-            <span className="text-muted">$ </span>./bin/phantomgate check pypi:requests
+          <p>The CLI is a single Go binary. Install it with Go 1.24 or newer:</p>
+          <Terminal title="terminal" copy={CLI_INSTALL}>
+            <span className="text-muted">$ </span>{CLI_INSTALL}{"\n"}
+            <span className="text-muted">$ </span>phantomgate check pypi:requests
           </Terminal>
+          <p>
+            It lands in <Code>$(go env GOPATH)/bin</Code>, which needs to be on your <Code>PATH</Code>. To build from a checkout
+            instead: <Code>git clone {REPO_URL}</Code>, then <Code>go build -o bin/phantomgate ./cmd/phantomgate</Code> inside{" "}
+            <Code>cli/</Code>.
+          </p>
         </DocSection>
 
         <DocSection id="commands" title="Commands">

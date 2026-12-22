@@ -2,9 +2,15 @@
 
 Checks PyPI and npm packages before you install them: does the package exist, and does its public metadata look like a fresh lookalike? Check single names an AI assistant suggested, or scan a whole project's manifests.
 
-## Build
+## Install
 
-Requires Go 1.24+.
+Requires Go 1.24+. The binary lands in `$(go env GOPATH)/bin`, which needs to be on your `PATH`.
+
+```bash
+go install github.com/AadityaUniyal/PhantomGate/cli/cmd/phantomgate@latest
+```
+
+Or build from a checkout:
 
 ```bash
 cd cli

@@ -39,6 +39,9 @@ Existing open-source checkers mostly ask *"does this package exist?"* That check
 ## Usage
 
 ```bash
+# Install the CLI (Go 1.24+)
+go install github.com/AadityaUniyal/PhantomGate/cli/cmd/phantomgate@latest
+
 # Check one package before installing it
 phantomgate check pypi:requests-toolkit
 

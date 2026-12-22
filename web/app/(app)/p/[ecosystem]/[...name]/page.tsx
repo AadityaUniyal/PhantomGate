@@ -230,7 +230,7 @@ function Unanalysed({
   const missing = "exists" in lookup && !lookup.exists;
   const exists = "exists" in lookup && lookup.exists;
   const cli = (
-    <Terminal title="terminal">
+    <Terminal title="terminal" copy={`phantomgate check ${eco}:${name}`}>
       <span className="text-muted">$ </span>phantomgate check {eco}:{name}
     </Terminal>
   );

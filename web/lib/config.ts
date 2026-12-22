@@ -6,5 +6,8 @@ export const SUPABASE_KEY =
 
 export const REPO_URL = "https://github.com/AadityaUniyal/PhantomGate";
 
+/** Installs the CLI from this repository; needs Go 1.24 or newer. */
+export const CLI_INSTALL = "go install github.com/AadityaUniyal/PhantomGate/cli/cmd/phantomgate@latest";
+
 /** Canonical address, for link previews, robots.txt and the sitemap. */
 export const SITE_URL = "https://phantomgate.vercel.app";

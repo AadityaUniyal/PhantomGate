@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CopyButton } from "@/components/copy-button";
 import { ECOSYSTEM_LABEL, packagePath, type Ecosystem } from "@/lib/names";
 import { absoluteTime, relativeTime } from "@/lib/format";
 
@@ -115,7 +116,7 @@ export function EmptyState({ title, children }: { title: string; children: React
   );
 }
 
-export function Terminal({ title, children }: { title: string; children: React.ReactNode }) {
+export function Terminal({ title, copy, children }: { title: string; copy?: string; children: React.ReactNode }) {
   return (
     // Terminals are always black, so they carry the dark theme with them: tokens used inside
     // (text-muted, text-safe…) then resolve to colours that read on black.
@@ -123,6 +124,7 @@ export function Terminal({ title, children }: { title: string; children: React.R
       <figcaption className="flex items-center gap-2 border-b border-[#3a362f] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[#aaa394]">
         <span className="size-2 bg-[#f5c400]" aria-hidden="true" />
         {title}
+        {copy && <CopyButton text={copy} className="ml-auto text-[#aaa394]" />}
       </figcaption>
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-5">{children}</pre>
     </figure>
