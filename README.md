@@ -137,6 +137,8 @@ Each component has its own README with setup, tests and limits.
 
 ## Security and responsible use
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 - **No secrets in the repository.** Workers read the Supabase service key from GitHub Actions secrets or from the Edge Function environment. The web app and CLI ship only the Supabase *publishable* key, which row-level security limits to public data.
 - **Unregistered invented names are never published**, because they would be a ready-made target list. The database hides them from the public API until someone registers them. The harvester's raw output is git-ignored.
 - **Packages are never executed.** The analyzer downloads releases into memory, checks their digests, reads files as bytes without extracting them, and never installs, imports or runs them. No package sample is stored or committed.
