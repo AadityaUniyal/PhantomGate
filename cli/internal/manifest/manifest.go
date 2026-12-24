@@ -45,6 +45,8 @@ const (
 	PyProject      Kind = "pyproject.toml"
 	PackageJSON    Kind = "package.json"
 	PackageLock    Kind = "package-lock.json"
+	PoetryLock     Kind = "poetry.lock"
+	UVLock         Kind = "uv.lock"
 	unknownKind    Kind = ""
 	maxFileSize         = 32 << 20
 	maxIncludeHops      = 10
@@ -60,6 +62,10 @@ func DetectKind(path string) Kind {
 		return PackageJSON
 	case base == "package-lock.json" || base == "npm-shrinkwrap.json":
 		return PackageLock
+	case base == "poetry.lock":
+		return PoetryLock
+	case base == "uv.lock":
+		return UVLock
 	case strings.HasSuffix(base, ".txt") && (strings.Contains(base, "requirement") || strings.HasPrefix(base, "constraints")):
 		return Requirements
 	case strings.HasSuffix(base, ".in") && strings.Contains(base, "requirement"):
@@ -99,7 +105,7 @@ func ParseFiles(paths []string) (Result, error) {
 	for _, p := range paths {
 		kind := DetectKind(p)
 		if kind == unknownKind {
-			return Result{}, fmt.Errorf("%s: unsupported manifest (supported: requirements*.txt, pyproject.toml, package.json, package-lock.json)", p)
+			return Result{}, fmt.Errorf("%s: unsupported manifest (supported: requirements*.txt, pyproject.toml, poetry.lock, uv.lock, package.json, package-lock.json)", p)
 		}
 		var (
 			deps []Dependency
@@ -115,6 +121,10 @@ func ParseFiles(paths []string) (Result, error) {
 			deps, skip, err = parsePackageJSONFile(p)
 		case PackageLock:
 			deps, skip, err = parsePackageLockFile(p)
+		case PoetryLock:
+			deps, skip, err = parsePoetryLockFile(p)
+		case UVLock:
+			deps, skip, err = parseUVLockFile(p)
 		}
 		if err != nil {
 			return Result{}, err

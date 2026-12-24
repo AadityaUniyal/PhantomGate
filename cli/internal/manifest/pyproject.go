@@ -350,8 +350,28 @@ func parsePyProjectFile(path string) ([]Dependency, []Skipped, error) {
 	}
 
 	poetry := newPoetryCollector(path)
+	uvSources := map[string]string{} // normalized name -> why uv does not fetch it from PyPI
 	for _, e := range entries {
 		k := e.path
+		if len(k) >= 3 && pathHas(k, "tool", "uv", "sources") {
+			// [tool.uv.sources] name = {...}, [tool.uv.sources.name] path = ..., or
+			// [tool.uv] sources = {name = {...}}
+			found := map[string]tomlValue{}
+			switch {
+			case len(k) == 3 && e.value.kind == tomlTable:
+				found = e.value.table
+			case len(k) == 4:
+				found[k[3]] = e.value
+			case len(k) >= 5:
+				found[k[3]] = tomlValue{kind: tomlTable, table: map[string]tomlValue{k[4]: e.value}}
+			}
+			for name, v := range found {
+				if reason := uvSourceOverride(v); reason != "" {
+					uvSources[pkgname.Normalize(pkgname.PyPI, name)] = reason
+				}
+			}
+			continue
+		}
 		switch {
 		case pathIs(k, "project", "dependencies"),
 			pathIs(k, "build-system", "requires"), // installed at build time: just as exposed
@@ -363,7 +383,52 @@ func parsePyProjectFile(path string) ([]Dependency, []Skipped, error) {
 		}
 	}
 	d, s := poetry.result()
-	return append(deps, d...), append(skipped, s...), nil
+	deps, skipped = append(deps, d...), append(skipped, s...)
+	if len(uvSources) == 0 {
+		return deps, skipped, nil
+	}
+	// [tool.uv.sources] redirects a plain-looking requirement to a path, Git, a URL, a
+	// workspace member or another index. Checking it against PyPI would report a local
+	// package as an invented name, so it is listed as not checked instead.
+	kept := deps[:0]
+	for _, dep := range deps {
+		if reason, ok := uvSources[dep.Spec.Normalized()]; ok {
+			skipped = append(skipped, Skipped{Value: dep.Spec.Name, Source: dep.Source, Reason: reason})
+			continue
+		}
+		kept = append(kept, dep)
+	}
+	return kept, skipped, nil
+}
+
+// uvSourceOverride says why a [tool.uv.sources] entry takes a package from somewhere other
+// than PyPI, or "". An array holds conditional sources; any non-PyPI one counts.
+func uvSourceOverride(v tomlValue) string {
+	if v.kind == tomlArray {
+		for _, elem := range v.arr {
+			if r := uvSourceOverride(elem); r != "" {
+				return r
+			}
+		}
+		return ""
+	}
+	if v.kind != tomlTable {
+		return ""
+	}
+	has := func(k string) bool { _, ok := v.table[k]; return ok }
+	switch {
+	case has("path"):
+		return "not from PyPI (local path, tool.uv.sources)"
+	case has("workspace"):
+		return "workspace package (tool.uv.sources)"
+	case has("git"):
+		return "not from PyPI (Git dependency, tool.uv.sources)"
+	case has("url"):
+		return "not from PyPI (direct URL, tool.uv.sources)"
+	case has("index"):
+		return "not from PyPI (named index, tool.uv.sources)"
+	}
+	return ""
 }
 
 func pathIs(p []string, want ...string) bool { return len(p) == len(want) && pathHas(p, want...) }
