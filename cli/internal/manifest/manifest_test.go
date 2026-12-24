@@ -302,7 +302,7 @@ func TestDiscover(t *testing.T) {
 }
 
 func TestUnsupportedFile(t *testing.T) {
-	p := write(t, t.TempDir(), "yarn.lock", "")
+	p := write(t, t.TempDir(), "Pipfile", "")
 	if _, err := ParseFiles([]string{p}); err == nil || !strings.Contains(err.Error(), "unsupported") {
 		t.Errorf("err = %v, want unsupported manifest", err)
 	}
