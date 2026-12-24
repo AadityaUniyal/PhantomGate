@@ -70,6 +70,8 @@ The default key is a Supabase *publishable* key: safe to ship in a client, becau
 | `package.json` | `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`; aliases (`npm:real@^1`) are checked under the real name |
 | `uv.lock`, `poetry.lock` | every locked package with its exact version. In `uv.lock`, packages the project itself depends on are marked direct; `poetry.lock` does not record that, so scan it together with `pyproject.toml` |
 | `package-lock.json`, `npm-shrinkwrap.json` | lockfile v1–v3: every installed package, including transitive ones, with its exact version |
+| `yarn.lock` | Yarn 1 (classic) and Yarn 2+ (Berry): every installed package with its exact version; aliases under the real name. Berry records the project's own dependencies, so those are marked direct; for Yarn 1, scan it together with `package.json` |
+| `pnpm-lock.yaml` | lockfile v5, v6 and v9: every installed package with its exact version; direct dependencies from `importers` (each workspace) |
 
 Packages are checked concurrently (8 at a time) and de-duplicated across files. The report leads with a count per verdict, lists findings most severe first with the `file:line` that declared each one and whether it is a direct or transitive dependency, and hides safe packages unless `--verbose`.
 
@@ -77,7 +79,7 @@ References that do not come from a registry — local paths, editable installs, 
 
 `--json` prints `{files, summary, results, skipped}`; each result carries `declared_in` and `direct`. With `--baseline`, `baseline` and `summary.unchanged` are added.
 
-**Not read yet:** `yarn.lock`, `pnpm-lock.yaml`, `Pipfile`, `setup.py`/`setup.cfg`. pyproject.toml and the Python lockfiles are parsed by a small built-in TOML reader that covers dependency declarations; it reports anything it cannot parse rather than guessing.
+**Not read yet:** `Pipfile`, `setup.py`/`setup.cfg`, `bun.lock`. The CLI has no third-party dependencies: pyproject.toml and the Python lockfiles are read by a small built-in TOML reader, and yarn.lock and pnpm-lock.yaml by a small indentation reader. Both cover what these files contain and report anything they cannot parse, with a line number, rather than guessing.
 
 ## What the local engine does (`metadata-v2`)
 

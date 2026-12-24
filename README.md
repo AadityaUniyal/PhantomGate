@@ -46,7 +46,7 @@ phantomgate check pypi:requests npm:@types/node        # names an assistant sugg
 phantomgate scan requirements.txt package-lock.json    # a whole project
 ```
 
-The check is private: only a 5-character hash prefix of the name leaves your machine. See [cli/README.md](cli/README.md).
+`scan` reads requirements files, `pyproject.toml`, `uv.lock`, `poetry.lock`, `package.json`, `package-lock.json`, `yarn.lock` and `pnpm-lock.yaml`. The check is private: only a 5-character hash prefix of the name leaves your machine. See [cli/README.md](cli/README.md).
 
 ### In CI: the GitHub Action
 

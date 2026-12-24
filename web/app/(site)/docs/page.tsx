@@ -171,12 +171,12 @@ export default function DocsPage() {
               ["uv.lock, poetry.lock", "Every locked package with its exact version; packages from paths, Git, URLs or other indexes are not checked"],
               ["package.json", "dependencies, devDependencies, optionalDependencies, peerDependencies; aliases checked under the real name"],
               ["package-lock.json, npm-shrinkwrap.json", "Every installed package, including transitive ones, with its exact version"],
+              ["yarn.lock (Yarn 1 and Yarn 2+), pnpm-lock.yaml (v5, v6, v9)", "Every installed package with its exact version; Git, URL and local packages are not checked"],
             ]}
           />
           <p>
             Paths, editable installs, Git and URL dependencies are listed as not checked, never silently dropped. Not read yet:{" "}
-            <Code>yarn.lock</Code>, <Code>pnpm-lock.yaml</Code>, <Code>Pipfile</Code>,{" "}
-            <Code>setup.py</Code>.
+            <Code>Pipfile</Code>, <Code>setup.py</Code>, <Code>bun.lock</Code>.
           </p>
         </DocSection>
 
