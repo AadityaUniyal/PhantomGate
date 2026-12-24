@@ -66,8 +66,9 @@ The default key is a Supabase *publishable* key: safe to ship in a client, becau
 | File | What is read |
 |---|---|
 | `requirements*.txt`, `requirements*.in` | PEP 508 lines; follows `-r` includes (cycle-safe); exact `==` pins kept as the version |
-| `pyproject.toml` | `[project] dependencies` and `optional-dependencies` (PEP 621), `[dependency-groups]` (PEP 735), `[build-system] requires` (installed at build time, so just as exposed), Poetry dependency tables |
+| `pyproject.toml` | `[project] dependencies` and `optional-dependencies` (PEP 621), `[dependency-groups]` (PEP 735), `[build-system] requires` (installed at build time, so just as exposed), Poetry dependency tables. A requirement that `[tool.uv.sources]` takes from a path, Git, a URL, a workspace member or a named index is listed as not checked |
 | `package.json` | `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`; aliases (`npm:real@^1`) are checked under the real name |
+| `uv.lock`, `poetry.lock` | every locked package with its exact version. In `uv.lock`, packages the project itself depends on are marked direct; `poetry.lock` does not record that, so scan it together with `pyproject.toml` |
 | `package-lock.json`, `npm-shrinkwrap.json` | lockfile v1–v3: every installed package, including transitive ones, with its exact version |
 
 Packages are checked concurrently (8 at a time) and de-duplicated across files. The report leads with a count per verdict, lists findings most severe first with the `file:line` that declared each one and whether it is a direct or transitive dependency, and hides safe packages unless `--verbose`.
@@ -76,7 +77,7 @@ References that do not come from a registry — local paths, editable installs, 
 
 `--json` prints `{files, summary, results, skipped}`; each result carries `declared_in` and `direct`. With `--baseline`, `baseline` and `summary.unchanged` are added.
 
-**Not read yet:** `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `uv.lock`, `Pipfile`, `setup.py`/`setup.cfg`. pyproject.toml is parsed by a small built-in TOML reader that covers dependency declarations; it reports anything it cannot parse rather than guessing.
+**Not read yet:** `yarn.lock`, `pnpm-lock.yaml`, `Pipfile`, `setup.py`/`setup.cfg`. pyproject.toml and the Python lockfiles are parsed by a small built-in TOML reader that covers dependency declarations; it reports anything it cannot parse rather than guessing.
 
 ## What the local engine does (`metadata-v2`)
 

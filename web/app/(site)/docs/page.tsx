@@ -167,15 +167,16 @@ export default function DocsPage() {
             head={["File", "What is read"]}
             rows={[
               ["requirements*.txt, requirements*.in", "PEP 508 lines; follows -r includes; exact == pins kept as the version"],
-              ["pyproject.toml", "PEP 621 dependencies and extras, PEP 735 groups, build-system requires, Poetry tables"],
+              ["pyproject.toml", "PEP 621 dependencies and extras, PEP 735 groups, build-system requires, Poetry tables; packages that tool.uv.sources takes from elsewhere are not checked"],
+              ["uv.lock, poetry.lock", "Every locked package with its exact version; packages from paths, Git, URLs or other indexes are not checked"],
               ["package.json", "dependencies, devDependencies, optionalDependencies, peerDependencies; aliases checked under the real name"],
               ["package-lock.json, npm-shrinkwrap.json", "Every installed package, including transitive ones, with its exact version"],
             ]}
           />
           <p>
             Paths, editable installs, Git and URL dependencies are listed as not checked, never silently dropped. Not read yet:{" "}
-            <Code>yarn.lock</Code>, <Code>pnpm-lock.yaml</Code>, <Code>poetry.lock</Code>, <Code>uv.lock</Code>,{" "}
-            <Code>Pipfile</Code>, <Code>setup.py</Code>.
+            <Code>yarn.lock</Code>, <Code>pnpm-lock.yaml</Code>, <Code>Pipfile</Code>,{" "}
+            <Code>setup.py</Code>.
           </p>
         </DocSection>
 
