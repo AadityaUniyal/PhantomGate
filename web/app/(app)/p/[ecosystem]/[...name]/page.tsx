@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CircleAlert, CircleCheck, ExternalLink } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { LEVELS, RiskMeter, VerdictBadge } from "@/components/verdict";
 import { EmptyState, EcosystemChip, ServiceDown, Terminal, Time } from "@/components/ui";
 import { getPackage, registryExists, type RegistryLookup } from "@/lib/data";
@@ -38,7 +39,23 @@ export default async function PackagePage({ params }: { params: Params }) {
   const pkg = await getPackage(eco, normalize(eco, name));
 
   return (
-    <div className="mx-auto max-w-[1200px] px-6 pt-12">
+    <div className="mx-auto max-w-[1200px] px-6 pt-8">
+      <nav aria-label="Breadcrumb" className="mb-7">
+        <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] text-muted">
+          <li>
+            <Link href="/packages" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-text hover:underline">
+              <ArrowLeft size={13} strokeWidth={2} aria-hidden="true" />
+              Packages
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>{ECOSYSTEM_LABEL[eco]}</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="min-w-0 break-all text-text">
+            {name}
+          </li>
+        </ol>
+      </nav>
       {pkg ? (
         <Report pkg={pkg} />
       ) : (
@@ -117,7 +134,7 @@ async function Report({ pkg }: { pkg: PackageReport }) {
                     {s.evidence && Object.keys(s.evidence).length > 0 && (
                       <details className="mt-1">
                         <summary className="cursor-pointer text-[13px] text-muted">Raw evidence</summary>
-                        <pre className="mt-2 overflow-x-auto bg-surface-2 p-3 font-mono text-[12px] leading-4">
+                        <pre className="mt-2 whitespace-pre-wrap break-all bg-surface-2 p-3 font-mono text-[12px] leading-4">
                           {JSON.stringify(s.evidence, null, 2)}
                         </pre>
                       </details>
@@ -206,7 +223,7 @@ function Reasons({ reasons }: { reasons: Reason[] }) {
               </p>
             )}
             {r.evidence && (
-              <code className="mt-1 block overflow-x-auto whitespace-pre border-l-2 border-border-strong bg-surface-2 px-3 py-1.5 font-mono text-[12px] leading-5 text-text">
+              <code className="mt-1 block whitespace-pre-wrap break-all border-l-2 border-border-strong bg-surface-2 px-3 py-1.5 font-mono text-[12px] leading-5 text-text">
                 {r.evidence}
               </code>
             )}
