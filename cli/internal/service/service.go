@@ -1,6 +1,6 @@
 // Package service looks up PhantomGate verdicts from the hosted database.
 //
-// Lookups are k-anonymous (DESIGN.md §10, T5): the client sends only the ecosystem and the
+// Lookups are k-anonymous: the client sends only the ecosystem and the
 // first five hex characters of sha256("<ecosystem>:<normalized name>"). The server returns
 // every verdict sharing that prefix and the client picks its own match locally, so the
 // service never learns which package was checked.
@@ -120,7 +120,7 @@ func (c *Client) Lookup(ctx context.Context, spec pkgname.Spec) (result verdict.
 			return verdict.Result{}, false, fmt.Errorf("%w: %v", ErrUnavailable, err)
 		}
 		// TODO(v1): verify row.Signature (Ed25519) against the embedded public key and
-		// reject unsigned or invalid verdicts (DESIGN.md §10, T6).
+		// reject unsigned or invalid verdicts.
 		return verdict.Result{
 			Level:         level,
 			Score:         row.Score,

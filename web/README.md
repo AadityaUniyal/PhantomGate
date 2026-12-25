@@ -1,6 +1,6 @@
 # PhantomGate web
 
-The public web app (DESIGN.md F9, read-only): a landing page with live counts, a dashboard, a package checker, the live alert feed, registered phantoms, analysed packages, package reports and docs. Next.js 16 (App Router) with Tailwind CSS 4, reading Supabase with the **publishable** key, so it can only show what row-level security lets any visitor see.
+The public web app (read-only): a landing page with live counts, a dashboard, a package checker, the live alert feed, registered phantoms, analysed packages, package reports and docs. Next.js 16 (App Router) with Tailwind CSS 4, reading Supabase with the **publishable** key, so it can only show what row-level security lets any visitor see.
 
 Live: **https://phantomgate.vercel.app**
 
@@ -49,7 +49,7 @@ No environment variable is required; the publishable Supabase key in `lib/config
 
 ## Design
 
-Tokens, type and motion follow DESIGN.md §13, the "checkpoint" system: paper and ink with hazard yellow as the only signal colour, dark by default with a light ("paper") theme the visitor can choose, condensed Archivo for display, IBM Plex Sans and Mono (every package name in mono), verdicts shown as ruled labels or ink stamps that always carry an icon or label as well as colour, and `prefers-reduced-motion` respected. `tests/contrast.test.mjs` checks that every text colour reaches 4.5:1 on the background and both surfaces in both themes; it caught one light-theme colour from the design doc (4.47:1) that is now corrected.
+Tokens, type and motion follow the "checkpoint" system: paper and ink with hazard yellow as the only signal colour, dark by default with a light ("paper") theme the visitor can choose, condensed Archivo for display, IBM Plex Sans and Mono (every package name in mono), verdicts shown as ruled labels or ink stamps that always carry an icon or label as well as colour, and `prefers-reduced-motion` respected. `tests/contrast.test.mjs` checks that every text colour reaches 4.5:1 on the background and both surfaces in both themes.
 
 Pages are rendered on the server and cached for 30–60 seconds; the feed then updates in the browser over Realtime.
 

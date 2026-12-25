@@ -5,7 +5,6 @@ import { NAV } from "@/lib/nav";
 
 const PROJECT = [
   { href: REPO_URL, label: "Source on GitHub" },
-  { href: `${REPO_URL}/blob/main/docs/DESIGN.md`, label: "Design document" },
   { href: `${REPO_URL}/blob/main/harvester/RESULTS.md`, label: "Harvest results" },
 ];
 

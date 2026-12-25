@@ -1,4 +1,4 @@
-// phantomgate watch: the scheduled watcher (DESIGN.md F4), run by pg_cron every 30 minutes.
+// phantomgate watch: the scheduled watcher, run by pg_cron every 30 minutes.
 //
 // A TypeScript port of watcher/src/phantomgate_watcher: read the private watchlist, look each
 // name up on PyPI or npm, and hand the result to record_watch(). It uses the service role key

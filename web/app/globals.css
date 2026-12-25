@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* PhantomGate "Checkpoint" design system (docs/DESIGN.md §13).
+/* PhantomGate "Checkpoint" design system.
    The product is an inspection post for packages, so the interface borrows from one:
    paper and ink, ruled forms, ink-stamp verdicts, and hazard yellow as the single signal
    colour. No gradients, glows or glass. tests/contrast.test.mjs checks that every text

@@ -4,7 +4,7 @@
 
 **Catches the packages AI coding assistants invent, before someone registers them and you install them.**
 
-`Ecosystems: PyPI, npm` · `License: MIT` · [Live site](https://phantomgate.vercel.app) · [Design document](docs/DESIGN.md) · [Harvest results](harvester/RESULTS.md)
+`Ecosystems: PyPI, npm` · `License: MIT` · [Live site](https://phantomgate.vercel.app) · [Harvest results](harvester/RESULTS.md)
 
 </div>
 
@@ -93,7 +93,7 @@ On a pull request the action checks only the dependencies the pull request adds.
 | Web app | Live: landing page, dashboard, checker, alert feed, registered phantoms, analysed packages, package reports, docs |
 | Database | Supabase Postgres with row-level security on every table; migrations in [`supabase/`](supabase) |
 | Malware benchmark | Not started |
-| Sandbox analysis, install proxy, MCP tool for agents, signed verdicts | Designed ([DESIGN.md](docs/DESIGN.md)), not built |
+| Sandbox analysis, install proxy, MCP tool for agents, signed verdicts | Not built |
 
 ## Architecture
 

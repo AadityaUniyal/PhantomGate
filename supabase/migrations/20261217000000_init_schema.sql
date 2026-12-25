@@ -1,6 +1,6 @@
 -- PhantomGate — initial schema
 -- Public threat intelligence (read-only to everyone), a Postgres-backed job queue
--- (service role only), and user-owned project data (owner only). See docs/DESIGN.md §8.
+-- (service role only), and user-owned project data (owner only).
 
 create extension if not exists pgcrypto with schema extensions;
 

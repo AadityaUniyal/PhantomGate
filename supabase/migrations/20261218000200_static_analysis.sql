@@ -1,4 +1,4 @@
--- Static analyzer (DESIGN.md F5): store one analysis of a package release.
+-- Static analyzer: store one analysis of a package release.
 --
 -- The analyzer worker (analyzer/) claims 'static' jobs with claim_jobs(), reads the release's
 -- archives as data, and reports here. One transaction: version row, signals, verdict, an

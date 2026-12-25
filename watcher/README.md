@@ -1,6 +1,6 @@
 # PhantomGate watcher
 
-Notices when someone registers a package name that AI models invented (DESIGN.md, F4).
+Notices when someone registers a package name that AI models invented.
 
 The harvester finds names that models recommend but the registries don't have. Most of
 them stay unregistered. The attack starts when someone registers one, so the watcher polls
@@ -72,7 +72,7 @@ Standard library only, Python 3.11+.
 
 ## Limits
 
-- Direct lookups only. The PyPI new-packages feed (DESIGN.md F4, step 2) is not used yet, so a
+- Direct lookups only. The PyPI new-packages feed is not used yet, so a
   phantom that is registered and then deleted between two runs is missed.
 - Detection delay is up to the 30-minute schedule. Each alert records the registry's creation
   time, so the delay can be measured once registrations happen.

@@ -1,6 +1,6 @@
 // Package verdict turns registry metadata into an explainable risk verdict.
 //
-// This is engine "metadata-v2" (DESIGN.md §5): a transparent weighted sum of
+// This is engine "metadata-v2": a transparent weighted sum of
 // signals that can be computed locally from public registry metadata alone.
 // Because metadata cannot prove malice, this engine never returns LevelBlock;
 // block verdicts require analysis evidence (static or sandbox) from the service.
@@ -70,7 +70,7 @@ type Result struct {
 	EvaluatedAt   time.Time `json:"evaluated_at"`
 }
 
-// Thresholds from DESIGN.md §5.3.
+// Score thresholds for each level.
 const (
 	cautionAt = 30
 	blockAt   = 70

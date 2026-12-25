@@ -22,7 +22,7 @@ import (
 // version is set at build time: -ldflags "-X main.version=v0.1.0".
 var version = "dev"
 
-// Exit codes (DESIGN.md §9.2).
+// Exit codes.
 const (
 	exitAllowed     = 0
 	exitBlocked     = 1
@@ -241,7 +241,7 @@ func checkMany(ctx context.Context, specs []pkgname.Spec, opts checkOptions, d d
 	return results
 }
 
-// exitCode applies the --fail-on / --fail-closed policy (DESIGN.md §9.2).
+// exitCode applies the --fail-on / --fail-closed policy.
 func exitCode(results []checkResult, opts checkOptions) int {
 	code := exitAllowed
 	for _, r := range results {

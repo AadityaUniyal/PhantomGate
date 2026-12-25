@@ -2,7 +2,7 @@
 // and work offline for a while.
 //
 // Entries are keyed by the package hash (pkgname.Spec.Hash) and expire by level
-// (DESIGN.md §11): risky verdicts expire sooner so new evidence propagates quickly.
+// so that risky verdicts expire sooner and new evidence propagates quickly.
 package cache
 
 import (

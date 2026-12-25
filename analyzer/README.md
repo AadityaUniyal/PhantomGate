@@ -1,6 +1,6 @@
 # PhantomGate static analyzer
 
-Looks inside a PyPI or npm release for code patterns that malicious packages use (DESIGN.md, F5).
+Looks inside a PyPI or npm release for code patterns that malicious packages use.
 When the watcher sees an AI-invented name get registered, it queues a `static` job; this worker
 picks the job up, analyses the release, and replaces the watcher's provisional verdict.
 
@@ -113,7 +113,7 @@ the queue with exponential backoff (`fail_job`) and fails for good after 5 attem
 ## Limits
 
 - Pattern matching, not program analysis: string building, encryption or a second-stage
-  download can hide a payload from every rule here. The sandbox (DESIGN.md F6) is the answer.
+  download can hide a payload from every rule here. Sandboxed execution, which is not built, is the answer.
 - Only the newest release is analysed when a job names no version.
 - For PyPI, one sdist and one wheel are read (a pure-Python wheel when there is one); other
   platform wheels may differ.

@@ -1,6 +1,6 @@
 # PhantomGate harvester
 
-Finds package names that LLMs tell developers to install but that **do not exist** on PyPI or npm — the names an attacker would register for a slopsquatting attack. It builds the *Phantom Registry* that the watcher monitors (DESIGN.md §F3–F4).
+Finds package names that LLMs tell developers to install but that **do not exist** on PyPI or npm — the names an attacker would register for a slopsquatting attack. It builds the *Phantom Registry* that the watcher monitors.
 
 Standard library only (Python 3.11+). Models run locally through [Ollama](https://ollama.com); nothing is sent to a hosted LLM.
 

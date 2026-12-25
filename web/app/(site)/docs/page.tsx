@@ -231,10 +231,6 @@ export default function DocsPage() {
           More detail in the{" "}
           <a className="link" href={`${REPO_URL}/blob/main/cli/README.md`}>
             CLI README
-          </a>{" "}
-          and the{" "}
-          <a className="link" href={`${REPO_URL}/blob/main/docs/DESIGN.md`}>
-            design document
           </a>
           .
         </p>

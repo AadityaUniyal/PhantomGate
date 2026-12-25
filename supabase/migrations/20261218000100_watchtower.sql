@@ -1,4 +1,4 @@
--- Watchtower (DESIGN.md F4): notice when someone registers a phantom name.
+-- Watchtower: notice when someone registers a phantom name.
 --
 -- A scheduled worker (watcher/) polls the registry for every name in phantom_watchlist and
 -- reports what it saw through record_watch(). A newly registered phantom becomes a package
@@ -126,7 +126,7 @@ begin
             'watchtower-v1');
 
     -- Provisional verdict until static analysis reports. Metadata-only evidence never
-    -- reaches 'block' (DESIGN.md §5), so it stops at the top of 'caution'.
+    -- reaches 'block', so it stops at the top of 'caution'.
     v_reasons := pg_catalog.jsonb_build_array(
       pg_catalog.jsonb_build_object(
         'signal', 'phantom_match', 'weight', 60,

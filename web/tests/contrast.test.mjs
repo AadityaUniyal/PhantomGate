@@ -1,4 +1,4 @@
-// WCAG contrast of the design tokens (docs/DESIGN.md §13.2): every text colour must reach
+// WCAG contrast of the design tokens: every text colour must reach
 // 4.5:1 on the page background and on both surfaces, in both themes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
