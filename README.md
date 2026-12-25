@@ -1,160 +1,125 @@
 <div align="center">
 
+<img src="web/app/icon.svg" width="64" alt="" />
+
 # PhantomGate
 
-**Catches the packages AI coding assistants invent, before someone registers them and you install them.**
+**Stops the packages AI coding assistants invent, before someone registers them and you install them.**
 
-`Ecosystems: PyPI, npm` · `License: MIT` · [Live site](https://phantomgate.vercel.app) · [Harvest results](harvester/RESULTS.md)
+[![CLI](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/cli.yml/badge.svg)](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/cli.yml)
+[![Web](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/web.yml/badge.svg)](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/web.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-f5c400)](LICENSE)
+
+[**Live app**](https://phantomgate.vercel.app) · [Docs](https://phantomgate.vercel.app/docs) · [Research](https://phantomgate.vercel.app/research)
+
+<img src="docs/images/landing.png" alt="PhantomGate landing page: does it exist, and should it?" width="900" />
 
 </div>
 
----
+## Why
 
-## The problem
+AI assistants sometimes recommend packages that were never published. A study of 576,000 code samples from 16 LLMs found these *package hallucinations* in both Python and JavaScript ([Spracklen et al., USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)). An attacker can register a name models keep inventing, put malware under it, and wait for someone to run `install`. This attack is called **slopsquatting**.
 
-AI coding assistants sometimes recommend dependencies that **do not exist**. A study of 576,000 code samples from 16 LLMs found that these *package hallucinations* are a real supply-chain risk in both Python and JavaScript ([Spracklen et al., USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen)).
-
-The attack, called **slopsquatting**, is simple. An attacker registers a name that models keep inventing, publishes malware under it, and waits for a developer or an autonomous coding agent to run `pip install` or `npm install`.
-
-Most existing checkers only ask *"does this package exist?"*. That check stops working at the moment the attack succeeds, because once the attacker registers the name, it exists. PhantomGate also asks **whether the name was invented by a model, and what the code does when it is installed**.
+Asking "does it exist?" stops working the moment the attack succeeds, because by then the name does exist. PhantomGate also asks **whether a model invented the name, and what the code does when it installs**.
 
 ## How it works
 
-| Stage | Component | What it does |
+| | | |
 |---|---|---|
-| **Predict** | [`harvester/`](harvester) | Runs 60 realistic coding prompts through local models (Ollama) and records the package names they recommend that do not exist |
-| **Watch** | [`watcher/`](watcher), [`supabase/functions/watch`](supabase/functions/watch) | Every 30 minutes, looks up each invented name an outsider could register, and raises an alert when one appears on PyPI or npm |
-| **Analyse** | [`analyzer/`](analyzer) | Reads the new release in memory, never installing or running it, and scores what its install-time code does |
-| **Enforce** | [`cli/`](cli), [`action.yml`](action.yml), [web app](web) | Checks names and manifests before install: on the command line, in pull requests, and in the browser |
+| **1. Predict** | [`harvester/`](harvester) | Runs 60 real coding prompts through local models and records the package names they invent |
+| **2. Watch** | [`supabase/functions/watch`](supabase/functions/watch) | Every 30 minutes, checks whether anyone has registered one of those names on PyPI or npm |
+| **3. Analyse** | [`analyzer/`](analyzer) | Reads a new release as bytes, never installing or running it, and scores its install-time code |
+| **4. Enforce** | [`cli/`](cli) · [`action.yml`](action.yml) · [`web/`](web) | Checks names and manifests before install: in the terminal, in pull requests and in the browser |
 
-## Results so far
+## The app
 
-- **Harvest:** 3 local models produced **75** invented package names; **60** of them could be registered by an outsider. Only aggregate figures are published ([RESULTS.md](harvester/RESULTS.md)).
-- **Analyzer false positives:** on 40 popular packages (20 npm, 20 PyPI), **0 blocked**, 4 caution, 36 safe ([analyzer/README.md](analyzer/README.md#measured-so-far)).
-- **Not measured yet:** detection rate on real malware. That needs a labelled benchmark, which is the next milestone.
+<table>
+  <tr>
+    <td width="60%"><img src="docs/images/dashboard.png" alt="Overview dashboard with live counts and the watcher heartbeat" /></td>
+    <td rowspan="2" width="40%" align="center"><img src="docs/images/packages-phone.jpg" alt="Analysed packages on a phone" width="300" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/report.png" alt="Package report for esbuild with file-and-line evidence" /></td>
+  </tr>
+  <tr>
+    <td colspan="2"><sub><b>Overview</b>: live counts and a heartbeat bar for every watcher run. <b>Package report</b>: each finding with its file, line and code. <b>Phone</b>: the same app with a bottom tab bar.</sub></td>
+  </tr>
+</table>
 
-## Usage
+## Try it
 
-### Command line
-
-Requires Go 1.24+.
+**Terminal.** Requires Go 1.24+.
 
 ```bash
 go install github.com/AadityaUniyal/PhantomGate/cli/cmd/phantomgate@latest
-
-phantomgate check pypi:requests npm:@types/node        # names an assistant suggested
-phantomgate scan requirements.txt package-lock.json    # a whole project
+phantomgate check pypi:requests npm:esbuild
+phantomgate scan requirements.txt package-lock.json
 ```
 
-`scan` reads requirements files, `pyproject.toml`, `uv.lock`, `poetry.lock`, `package.json`, `package-lock.json`, `yarn.lock` and `pnpm-lock.yaml`. The check is private: only a 5-character hash prefix of the name leaves your machine. See [cli/README.md](cli/README.md).
+```text
+✓ SAFE     pypi:requests  risk 15/100
+  + Collects every environment variable (tokens and keys usually live there).
+  + Contains a URL with a bare IP address instead of a host name.
 
-### In CI: the GitHub Action
+! CAUTION  npm:esbuild  risk 45/100  (PhantomGate analysis)
+  + Makes network requests from install-time code.
+  + npm runs the `postinstall` script during installation.
+  + Runs shell commands from install-time code.
+
+◌ PHANTOM  pypi:phantomgate-selftest-unregistered  risk 100/100  (registry metadata)
+  + No package with this name exists on PyPI. It may be an AI hallucination — do not install a lookalike.
+```
+
+`scan` reads requirements files, `pyproject.toml`, `uv.lock`, `poetry.lock`, `package.json`, `package-lock.json`, `yarn.lock` and `pnpm-lock.yaml`. Lookups are private: only a 5-character hash prefix of each name leaves your machine.
+
+**Pull requests.** The action checks only the dependencies a pull request adds, annotates the risky lines and fails on `block` or `phantom`.
 
 ```yaml
-# .github/workflows/dependencies.yml
-on: pull_request
-permissions:
-  contents: read
-jobs:
-  phantomgate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: AadityaUniyal/PhantomGate@<commit-sha>  # pin a full commit
-        with:
-          paths: requirements.txt web/package-lock.json   # default: manifests in the repository root
+- uses: actions/checkout@v4
+- uses: AadityaUniyal/PhantomGate@<commit-sha>
 ```
 
-On a pull request the action checks only the dependencies the pull request adds. It annotates the manifest line of each risky one, writes a job summary, and fails on `block` or `phantom`.
+Inputs such as `paths`, `fail-on` and `new-only` are listed in [`action.yml`](action.yml) and on the [docs page](https://phantomgate.vercel.app/docs).
 
-- **Inputs:** `paths`, `working-directory`, `fail-on` (`caution` · `block` · `phantom`), `new-only` (default `true`), `base-ref`, `fail-closed`.
-- **Outputs:** the counts `checked`, `unchanged`, `caution`, `block`, `phantom` and `unknown`.
-- **Build:** it builds the CLI from the action's own source (about 20 seconds), so pinning a commit pins all the code that runs.
-- **Permissions:** it reads manifests only and needs no secrets, so use `pull_request`, not `pull_request_target`.
+**Browser.** Paste a manifest or install command into the [checker](https://phantomgate.vercel.app/check), or call the [public API](https://phantomgate.vercel.app/docs#api).
 
-### In the browser
+## Results so far
 
-[phantomgate.vercel.app](https://phantomgate.vercel.app) offers several pages:
+- **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([RESULTS.md](harvester/RESULTS.md)).
+- **0 false blocks** on 40 popular packages (20 npm, 20 PyPI): 4 caution, 36 safe.
+- **Not yet measured:** detection rate on real malware. That needs a labelled benchmark, which is next.
 
-- **Checker:** paste a manifest or install commands to check them.
-- **Live alert feed** of invented names that have been registered.
-- **Package reports** with file-and-line evidence.
-- **Public check API**, documented under [/docs](https://phantomgate.vercel.app/docs#api).
+## Built with
 
-## Status
-
-| Part | State |
-|---|---|
-| CLI `check` / `scan` | Working: verdicts from PhantomGate's analysis or from registry metadata, scope and naming rules, local cache |
-| GitHub Action | Working: checks the dependencies a pull request adds; self-tested on Linux and Windows |
-| Harvester | Working: 3 local models, 60 prompts |
-| Watcher | Running in production: a Supabase Edge Function scheduled by pg_cron every 30 minutes |
-| Static analyzer | Working: runs on GitHub Actions when a newly registered name is queued |
-| Web app | Live: landing page, dashboard, checker, alert feed, registered phantoms, analysed packages, package reports, docs |
-| Database | Supabase Postgres with row-level security on every table; migrations in [`supabase/`](supabase) |
-| Malware benchmark | Not started |
-| Sandbox analysis, install proxy, MCP tool for agents, signed verdicts | Not built |
-
-## Architecture
+Go (CLI) · Python (harvester, analyzer) · Supabase Postgres with row-level security, Edge Functions and pg_cron · Next.js 16, React 19, Tailwind 4 on Vercel · GitHub Actions.
 
 ```mermaid
 flowchart LR
-    subgraph Client["Developer machine / CI"]
-        CLI[phantomgate CLI]
-        ACT[GitHub Action]
-    end
-    subgraph Cloud["Supabase + Vercel"]
-        DB[(Postgres<br/>verdicts · phantoms · alerts)]
-        WEB[Next.js web app]
-        WF[watch Edge Function<br/>pg_cron, every 30 min]
-    end
-    subgraph Workers["Workers"]
-        H[Harvester<br/>local LLMs] --> DB
-        A[Static analyzer<br/>GitHub Actions] --> DB
-    end
-    WF -- PyPI · npm lookups --> DB
-    DB -- queues a job --> A
-    CLI -- k-anonymous lookup --> DB
-    ACT --> CLI
-    WEB -- Realtime --> DB
+    H[Harvester<br/>local LLMs] --> DB[(Supabase<br/>Postgres)]
+    W[Watcher<br/>every 30 min] --> DB
+    DB -- new registration --> A[Analyzer<br/>GitHub Actions] --> DB
+    CLI[CLI · Action] -- k-anonymous lookup --> DB
+    WEB[Web app] --> DB
 ```
 
-## Repository layout
+Each folder has its own README with setup, tests and known limits.
 
-```
-cli/        Go: the phantomgate CLI (check, scan)
-action.yml  GitHub Action that runs the CLI on pull requests
-harvester/  Python: runs coding prompts through local models and finds invented names
-watcher/    Python: registry watcher (the production copy is supabase/functions/watch)
-analyzer/   Python: static analysis of registered releases (never runs them)
-web/        Next.js: the public web app
-supabase/   Postgres migrations, row-level security, Edge Function
-scripts/    Generator for the PyPI standard-library name list
-docs/       Design document
-```
+## Safety by design
 
-Each component has its own README with setup, tests and limits.
+- **Invented names stay private** until someone registers them, so the project never publishes a target list.
+- **Packages are never run.** The analyzer reads archives in memory and never installs, imports or executes them.
+- **No secrets in the repo.** The web app and CLI ship only Supabase's public key, which row-level security limits to public data. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-## Security and responsible use
-
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
-
-- **No secrets in the repository.** Workers read the Supabase service key from GitHub Actions secrets or from the Edge Function environment. The web app and CLI ship only the Supabase *publishable* key, which row-level security limits to public data.
-- **Unregistered invented names are never published**, because they would be a ready-made target list. The database hides them from the public API until someone registers them. The harvester's raw output is git-ignored.
-- **Packages are never executed.** The analyzer downloads releases into memory, checks their digests, reads files as bytes without extracting them, and never installs, imports or runs them. No package sample is stored or committed.
-
-## Running the tests
+## Tests
 
 ```bash
 (cd cli && go test ./...)
-(cd harvester && PYTHONPATH=src python -m unittest discover -s tests)
-(cd watcher && PYTHONPATH=src python -m unittest discover -s tests)
-(cd analyzer && PYTHONPATH=src python -m unittest discover -s tests)
 (cd web && npm ci && npm test && npm run typecheck)
+(cd analyzer && PYTHONPATH=src python -m unittest discover -s tests)   # same for harvester/, watcher/
 ```
 
-CI runs the same checks on every push (`.github/workflows/`); the CLI is tested on Linux, Windows and macOS.
+CI runs these on every push; the CLI is tested on Linux, Windows and macOS.
 
 ## License
 
-[MIT](LICENSE). The PyPI standard-library name lists (`pypi_stdlib.txt`) are generated from [pypi/stdlib-list](https://github.com/pypi/stdlib-list), also MIT.
+[MIT](LICENSE) © 2026 Aaditya Uniyal
