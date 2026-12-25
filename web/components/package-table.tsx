@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PackageName } from "@/components/ui";
 import { VerdictBadge } from "@/components/verdict";
@@ -36,19 +37,22 @@ export function PackageTable({ rows }: { rows: PackageRow[] }) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Filter label="Verdict" options={LEVEL_FILTERS} value={level} onChange={setLevel} name={(v) => (v === "all" ? "All" : v[0].toUpperCase() + v.slice(1))} count={(v) => rows.filter((r) => v === "all" || r.level === v).length} />
-        <Filter label="Registry" options={ECO_FILTERS} value={eco} onChange={setEco} name={(v) => ECO_LABEL[v]} />
-        <label className="ml-auto flex w-full items-center gap-2 sm:w-auto">
-          <span className="label">Filter</span>
+      <div className="panel flex flex-col gap-3 p-3 min-[1180px]:flex-row min-[1180px]:items-center">
+        <label className="relative block min-w-0 flex-1">
+          <span className="sr-only">Filter by package name</span>
+          <Search size={15} strokeWidth={2} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="name"
-            className="h-9 w-full border-[1.5px] border-ink bg-surface-1 px-3 font-mono text-[13px] outline-none placeholder:text-subtle focus:border-accent sm:w-52"
+            placeholder="Filter by name"
+            className="h-9 w-full border border-ink bg-bg pl-9 pr-3 font-mono text-[16px] outline-none placeholder:text-subtle focus:shadow-[2px_2px_0_var(--signal)] sm:text-[13px]"
           />
         </label>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
+          <Filter label="Verdict" options={LEVEL_FILTERS} value={level} onChange={setLevel} name={(v) => (v === "all" ? "All" : v[0].toUpperCase() + v.slice(1))} count={(v) => rows.filter((r) => v === "all" || r.level === v).length} />
+          <Filter label="Registry" options={ECO_FILTERS} value={eco} onChange={setEco} name={(v) => ECO_LABEL[v]} />
+        </div>
       </div>
 
       <p className="mt-4 text-[13px] text-muted tabular" aria-live="polite">
@@ -116,25 +120,27 @@ function Filter<T extends string>({
   count?: (v: T) => number;
 }) {
   return (
-    <fieldset className="flex flex-wrap items-center gap-1">
+    <fieldset className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
       <legend className="sr-only">{label}</legend>
-      <span className="label mr-2" aria-hidden="true">
+      <span className="label" aria-hidden="true">
         {label}
       </span>
-      {options.map((o) => (
-        <button
-          key={o}
-          type="button"
-          aria-pressed={value === o}
-          onClick={() => onChange(o)}
-          className={`border px-2.5 py-1 font-mono text-[12px] ${
-            value === o ? "border-ink bg-ink text-bg" : "border-border-strong text-muted hover:text-text"
-          }`}
-        >
-          {name(o)}
-          {count && <span className="ml-1.5 tabular opacity-80">{count(o)}</span>}
-        </button>
-      ))}
+      <span className="flex divide-x divide-border-strong border border-border-strong sm:inline-flex">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            aria-pressed={value === o}
+            onClick={() => onChange(o)}
+            className={`flex-1 whitespace-nowrap px-2.5 py-1.5 font-mono sm:flex-none sm:py-1 text-[12px] transition-colors duration-[var(--dur-instant)] focus-visible:relative ${
+              value === o ? "bg-ink text-bg" : "text-muted hover:bg-surface-2 hover:text-text"
+            }`}
+          >
+            {name(o)}
+            {count && <span className="ml-1.5 tabular opacity-70">{count(o)}</span>}
+          </button>
+        ))}
+      </span>
     </fieldset>
   );
 }
