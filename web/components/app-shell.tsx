@@ -107,7 +107,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Bottom tab bar on phones and tablets */}
       <nav
         aria-label="App"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t-[1.5px] border-ink bg-surface-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${APP_NAV.length}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t-[1.5px] border-ink bg-surface-1 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {APP_NAV.map((n, i) => {
           const Icon = APP_ICONS[n.href];
@@ -117,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={n.href}
               href={n.href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] ${i ? "border-l border-border" : ""} ${
+              className={`flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-center text-[10px] font-medium uppercase leading-tight tracking-[0.04em] ${i ? "border-l border-border" : ""} ${
                 active ? "bg-signal text-on-signal" : "text-muted"
               }`}
             >
