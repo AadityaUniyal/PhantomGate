@@ -41,7 +41,7 @@ export function SearchBox({ large = false }: { large?: boolean }) {
   }
 
   return (
-    <form role="search" onSubmit={submit} className={large ? "w-full max-w-xl" : "relative"}>
+    <form role="search" onSubmit={submit} className={large ? "w-full max-w-xl" : "relative w-full"}>
       <label className="sr-only" htmlFor={`${errorId}-input`}>
         Look up a package, for example pypi:requests
       </label>
@@ -71,7 +71,7 @@ export function SearchBox({ large = false }: { large?: boolean }) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={`min-w-0 flex-1 bg-transparent font-mono outline-none placeholder:text-subtle ${
-            large ? "text-[16px]" : "w-44 text-[13px] lg:w-52"
+            large ? "text-[16px]" : "w-full text-[16px] sm:w-44 sm:text-[13px] lg:w-52"
           }`}
         />
         {!large && !value && (

@@ -90,8 +90,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="display hidden text-[21px] uppercase leading-none sm:inline">PhantomGate</span>
             </Link>
             <p className="label hidden lg:block">{APP_NAV.find((n) => isActive(pathname, n.href))?.blurb}</p>
-            <div className="ml-auto flex items-center gap-2">
-              <div className="hidden sm:block">
+            <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
+              <div className="min-w-0 flex-1 sm:flex-none">
                 <SearchBox />
               </div>
               <ThemeToggle />
