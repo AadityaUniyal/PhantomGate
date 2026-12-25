@@ -10,7 +10,7 @@ import type { CheckResult } from "@/lib/types";
 
 const EXAMPLES: { label: string; eco: Ecosystem; text: string }[] = [
   {
-    label: "An AI answer",
+    label: "AI answer",
     eco: "pypi",
     text: "pip install fastapi uvicorn[standard]\npip install phantomgate-selftest-unregistered\nnpm install -D @types/node",
   },
@@ -84,23 +84,27 @@ export function Checker() {
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <form onSubmit={run} className="flex flex-col">
-        <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="text-muted">Try:</span>
-          {EXAMPLES.map((ex) => (
-            <button
-              key={ex.label}
-              type="button"
-              onClick={() => {
-                setText(ex.text);
-                setFallback(ex.eco);
-                setRows(null);
-                setError(null);
-              }}
-              className="border border-ink px-2.5 py-1 font-mono text-[12px] transition-colors hover:bg-signal hover:text-on-signal"
-            >
-              {ex.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="label" id="examples-label">
+            Examples
+          </span>
+          <div role="group" aria-labelledby="examples-label" className="inline-flex divide-x divide-ink border border-ink">
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex.label}
+                type="button"
+                onClick={() => {
+                  setText(ex.text);
+                  setFallback(ex.eco);
+                  setRows(null);
+                  setError(null);
+                }}
+                className="whitespace-nowrap px-2.5 py-1 font-mono text-[12px] transition-colors hover:bg-signal hover:text-on-signal focus-visible:relative"
+              >
+                {ex.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <label htmlFor="manifest" className="sr-only">
