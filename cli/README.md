@@ -71,7 +71,7 @@ The default key is a Supabase *publishable* key: safe to ship in a client, becau
 | `uv.lock`, `poetry.lock` | every locked package with its exact version. In `uv.lock`, packages the project itself depends on are marked direct; `poetry.lock` does not record that, so scan it together with `pyproject.toml` |
 | `package-lock.json`, `npm-shrinkwrap.json` | lockfile v1–v3: every installed package, including transitive ones, with its exact version |
 | `yarn.lock` | Yarn 1 (classic) and Yarn 2+ (Berry): every installed package with its exact version; aliases under the real name. Berry records the project's own dependencies, so those are marked direct; for Yarn 1, scan it together with `package.json` |
-| `pnpm-lock.yaml` | lockfile v5, v6 and v9: every installed package with its exact version; direct dependencies from `importers` (each workspace) |
+| `pnpm-lock.yaml` | lockfile v5, v6 and v9 (YAML) and 13.0 (JSON, written by newer pnpm releases after a YAML document for the project's tooling): every installed package with its exact version. Direct dependencies come from `importers` or `projects` (each workspace), with catalog entries and aliases resolved. Checked against the lockfiles of React (Yarn 1), Yarn itself (Yarn 2+) and pnpm itself (13.0) |
 
 Packages are checked concurrently (8 at a time) and de-duplicated across files. The report leads with a count per verdict, lists findings most severe first with the `file:line` that declared each one and whether it is a direct or transitive dependency, and hides safe packages unless `--verbose`.
 
