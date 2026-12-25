@@ -19,14 +19,57 @@ import (
 // is listed as not checked. Direct dependencies are read from importers: (workspaces) or,
 // in older single-project lockfiles, from the top-level dependency sections.
 
-var pnpmDepSections = []string{"dependencies", "devDependencies", "optionalDependencies"}
+// configDependencies and packageManagerDependencies are tooling the project pins in its
+// lockfile (pnpm 10 and later); they are installed from the registry like any other.
+var pnpmDepSections = []string{"dependencies", "devDependencies", "optionalDependencies",
+	"configDependencies", "packageManagerDependencies"}
 
 func parsePnpmLockFile(path string) ([]Dependency, []Skipped, error) {
 	data, err := readFile(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	root, err := parseIndentTree(string(data), splitYAML)
+	// Newer pnpm releases write several documents separated by "---": a YAML document for
+	// the project's tooling (configDependencies, packageManagerDependencies) and the main
+	// lockfile, which from lockfileVersion 13.0 is JSON. Each is read on its own, with the
+	// other documents' lines blanked so that line numbers stay right.
+	lines := strings.Split(string(data), "\n")
+	var deps []Dependency
+	var skipped []Skipped
+	start := 0
+	for i := 0; i <= len(lines); i++ {
+		if i < len(lines) && strings.TrimRight(lines[i], "\r") != "---" {
+			continue
+		}
+		doc := make([]string, len(lines))
+		copy(doc[start:i], lines[start:i])
+		text := strings.Join(doc, "\n")
+		start = i + 1
+		if strings.TrimSpace(text) == "" {
+			continue
+		}
+		var d []Dependency
+		var s []Skipped
+		if strings.HasPrefix(strings.TrimSpace(text), "{") {
+			d, s, err = pnpmJSON(path, text)
+		} else {
+			d, s, err = pnpmYAML(path, text)
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		deps, skipped = append(deps, d...), append(skipped, s...)
+	}
+	if len(deps)+len(skipped) == 0 {
+		if _, _, err := pnpmYAML(path, string(data)); err != nil {
+			return nil, nil, err // report a missing or unsupported lockfileVersion
+		}
+	}
+	return deps, skipped, nil
+}
+
+func pnpmYAML(path, text string) ([]Dependency, []Skipped, error) {
+	root, err := parseIndentTree(text, splitYAML)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -36,7 +79,7 @@ func parsePnpmLockFile(path string) ([]Dependency, []Skipped, error) {
 	}
 	major, err := strconv.Atoi(strings.SplitN(lv.value, ".", 2)[0])
 	if err != nil || major < 5 || major > 9 {
-		return nil, nil, fmt.Errorf("%s: unsupported lockfileVersion %q (supported: 5.x, 6.0, 9.0)", path, lv.value)
+		return nil, nil, fmt.Errorf("%s: unsupported lockfileVersion %q (supported: 5.x, 6.0, 9.0, 13.0)", path, lv.value)
 	}
 
 	direct := map[string]bool{}

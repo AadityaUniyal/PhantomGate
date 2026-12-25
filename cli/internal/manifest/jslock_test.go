@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -332,5 +333,137 @@ func TestYarnAndPackageJSONMarkDirect(t *testing.T) {
 		if want := d.Spec.Name == "ansi-regex"; d.Direct != want {
 			t.Errorf("%s direct = %v, want %v", d.Ref, d.Direct, want)
 		}
+	}
+}
+
+// Modelled on the lockfile in pnpm's own repository (pnpm 11+): a YAML document for the
+// project's tooling, then the main lockfile as JSON with trailing commas.
+const pnpmLockV13 = "---\n" + `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.31.0
+        version: 12.31.0
+
+packages:
+
+  pnpm@12.31.0:
+    resolution: {integrity: sha512-aaa==}
+
+---
+{
+	"lockfileVersion": "13.0",
+
+	"settings": {
+		"autoInstallPeers": true,
+		"catalogs": {
+			"default": {
+				"eslint": {
+					"specifier": "^10.17.0",
+					"version": "10.17.0",
+				},
+				"ts-native": "npm:typescript@7.1.2",
+			},
+		},
+	},
+
+	"projects": {
+		".": {
+			"devDependencies": {
+				"eslint": "catalog:",
+				"ts-native": "catalog:",
+				"node": "tool:26.15.1",
+				"helper": {
+					"specifier": "workspace:*",
+					"version": "link:",
+				},
+			},
+		},
+	},
+
+	"packages": {
+		"eslint@10.17.0": {
+			"integrity": "sha512-bbb==",
+			"dependencies": {
+				"js-tokens": "4.0.0",
+			},
+		},
+
+		"js-tokens@4.0.0": {
+			"integrity": "sha512-ccc==",
+		},
+
+		"typescript@7.1.2": {
+			"integrity": "sha512-ddd==",
+			"description": "a string with a trailing comma inside: ,}",
+		},
+
+		"node@tool:26.15.1": {
+			"resolution": {
+				"type": "variations",
+				"variants": [],
+			},
+		},
+
+		"vendored@https://codeload.github.com/example/vendored/tar.gz/0123abc": {
+			"resolution": {
+				"tarball": "https://codeload.github.com/example/vendored/tar.gz/0123abc",
+			},
+		},
+	},
+}
+`
+
+func TestPnpmV13MultiDocument(t *testing.T) {
+	dir := t.TempDir()
+	res := parse(t, write(t, dir, "pnpm-lock.yaml", pnpmLockV13))
+	want := []string{"npm:eslint@10.17.0", "npm:js-tokens@4.0.0", "npm:pnpm@12.31.0", "npm:typescript@7.1.2"}
+	if got := refs(res.Dependencies); !reflect.DeepEqual(got, want) {
+		t.Fatalf("deps = %v, want %v", got, want)
+	}
+	direct, source := map[string]bool{}, map[string]string{}
+	for _, d := range res.Dependencies {
+		direct[d.Spec.Name], source[d.Spec.Name] = d.Direct, d.Source
+	}
+	// eslint through the catalog, typescript through a catalog alias, pnpm from the
+	// tooling document; js-tokens is only pulled in by eslint.
+	wantDirect := map[string]bool{"eslint": true, "typescript": true, "pnpm": true, "js-tokens": false}
+	if !reflect.DeepEqual(direct, wantDirect) {
+		t.Errorf("direct = %v, want %v", direct, wantDirect)
+	}
+	lineOf := func(text string) string {
+		for i, l := range strings.Split(pnpmLockV13, "\n") {
+			if strings.HasPrefix(strings.TrimSpace(l), text) {
+				return fmt.Sprintf(":%d", i+1)
+			}
+		}
+		return ":?"
+	}
+	if !strings.HasSuffix(source["pnpm"], lineOf("pnpm@12.31.0:")) || !strings.HasSuffix(source["eslint"], lineOf(`"eslint@10.17.0"`)) {
+		t.Errorf("sources = %v, want the key lines in the YAML and JSON documents", source)
+	}
+	wantSkip := map[string]string{
+		"node@tool:26.15.1": "runtime download (not from the npm registry)",
+		"vendored@https://codeload.github.com/example/vendored/tar.gz/0123abc": "Git dependency",
+	}
+	if got := reasons(res.Skipped); !reflect.DeepEqual(got, wantSkip) {
+		t.Fatalf("skipped = %v, want %v", got, wantSkip)
+	}
+}
+
+func TestPnpmJSONUnsupportedVersion(t *testing.T) {
+	p := write(t, t.TempDir(), "pnpm-lock.yaml", "{\n\t\"lockfileVersion\": \"14.0\",\n}\n")
+	if _, err := ParseFiles([]string{p}); err == nil || !strings.Contains(err.Error(), `"14.0"`) {
+		t.Fatalf("err = %v, want an unsupported-version error", err)
+	}
+}
+
+func TestStripTrailingCommas(t *testing.T) {
+	in := "{\"a\": [1, 2,\n], \"s\": \"x,}\\\",]\",\n}"
+	if got, want := stripTrailingCommas(in), "{\"a\": [1, 2\n], \"s\": \"x,}\\\",]\"\n}"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

@@ -63,6 +63,9 @@ func parseIndentTree(src string, split splitFunc) (*lnode, error) {
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue
 		}
+		if raw == "---" {
+			continue // YAML document start, which pnpm 9 writes on the first line
+		}
 		if strings.HasPrefix(trimmed, "\t") {
 			return nil, fmt.Errorf("line %d: tab indentation is not supported", lineNo)
 		}
