@@ -44,7 +44,7 @@ export default async function PackagesPage() {
       </PageHeader>
 
       {packages && rows.length > 0 && (
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat icon={<ScanSearch size={16} strokeWidth={1.75} />} value={number(rows.length)} label="Packages analysed" note="Archives read as data, never run" />
           <Stat icon={<OctagonX size={16} strokeWidth={1.75} />} value={number(count("block"))} label="Blocked" note="Needs a decisive pattern in install-time code" />
           <Stat icon={<TriangleAlert size={16} strokeWidth={1.75} />} value={number(count("caution"))} label="Caution" note="Real install-time behaviour worth a look" />

@@ -24,7 +24,7 @@ export default async function PhantomsPage() {
       </PageHeader>
 
       {p && (
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat icon={<Ghost size={16} strokeWidth={1.75} />} value={number(p.total)} label="Names invented" note={`${p.npm} npm · ${p.pypi} PyPI, from ${stats.harvest.models.length} local models`} />
           <Stat icon={<Ban size={16} strokeWidth={1.75} />} value={number(p.refused)} label="Refused by the registry" note="Held npm scopes, standard-library or too-similar names" />
           <Stat icon={<Eye size={16} strokeWidth={1.75} />} value={number(p.watched)} label="Watched, unregistered" note={stats.watch.last ? <>Last checked <Time iso={stats.watch.last.finished_at} /></> : "Not checked yet"} />
