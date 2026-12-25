@@ -18,15 +18,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r-[1.5px] border-ink bg-surface-1 lg:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col overflow-y-auto border-r-[1.5px] border-ink bg-surface-1 lg:flex">
         <div className="hazard h-1.5" aria-hidden="true" />
-        <Link href="/" className="flex h-[62px] items-center gap-2.5 border-b-[1.5px] border-ink px-5" aria-label="PhantomGate home">
+        <Link href="/" className="flex h-[62px] shrink-0 items-center gap-2.5 border-b-[1.5px] border-ink px-5" aria-label="PhantomGate home">
           <Logo />
           <span className="display text-[21px] uppercase leading-none tracking-[0.02em]">PhantomGate</span>
         </Link>
-        <nav aria-label="App" className="flex-1 overflow-y-auto py-4">
+        <nav aria-label="App" className="flex-1 py-3">
           {GROUPS.map((g) => (
-            <div key={g} className="mb-5">
+            <div key={g} className="mb-3.5">
               <p className="label px-5 pb-1.5">{g}</p>
               <ul className="border-y border-border">
                 {APP_NAV.filter((n) => n.group === g).map((n) => {
@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Link
                         href={n.href}
                         aria-current={active ? "page" : undefined}
-                        className={`flex items-center gap-3 px-5 py-2.5 text-[14px] font-medium transition-colors duration-[var(--dur-instant)] ${
+                        className={`flex items-center gap-3 px-5 py-2 text-[14px] font-medium transition-colors duration-[var(--dur-instant)] ${
                           active ? "bg-signal text-on-signal" : "hover:bg-surface-2"
                         }`}
                       >
@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </ul>
             </div>
           ))}
-          <div className="mb-5">
+          <div>
             <p className="label px-5 pb-1.5">Learn</p>
             <ul className="border-y border-border text-[14px]">
               <SideLink href="/research" icon={<FlaskConical size={16} strokeWidth={1.75} aria-hidden="true" />}>
@@ -64,15 +64,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </ul>
           </div>
         </nav>
-        <div className="p-4">
-          <div className="border-[1.5px] border-ink bg-bg p-4">
+        <div className="shrink-0 p-4">
+          <div className={`border-[1.5px] border-ink bg-bg p-4 [@media(max-height:760px)]:hidden ${isActive(pathname, "/check") ? "hidden" : ""}`}>
             <p className="display text-[19px] uppercase leading-5">Got an AI-written manifest?</p>
             <p className="mt-2 text-[12px] leading-[18px] text-muted">Paste it and see which packages don&apos;t exist.</p>
             <Link href="/check" className="btn-primary mt-3 flex h-9 items-center justify-center gap-1.5 text-[12px] uppercase tracking-[0.08em]">
               <ScanSearch size={14} aria-hidden="true" /> Check a file
             </Link>
           </div>
-          <div className="mt-3 text-[12px] leading-5 text-muted">
+          <div className="mt-3 text-[12px] leading-5 text-muted first:mt-0">
             <a href={REPO_URL} className="inline-flex items-center gap-1 hover:text-text">
               Source on GitHub <ArrowUpRight size={12} aria-hidden="true" />
             </a>
@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function SideLink({ href, icon, children }: { href: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="border-b border-border last:border-b-0">
-      <Link href={href} className="flex items-center gap-3 px-5 py-2.5 font-medium hover:bg-surface-2">
+      <Link href={href} className="flex items-center gap-3 px-5 py-2 font-medium hover:bg-surface-2">
         <span className="w-[15px]" aria-hidden="true" />
         {icon}
         {children}
