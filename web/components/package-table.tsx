@@ -1,8 +1,10 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PackageName } from "@/components/ui";
+import { packagePath } from "@/lib/names";
 import { VerdictBadge } from "@/components/verdict";
 import type { Level } from "@/lib/types";
 
@@ -62,7 +64,32 @@ export function PackageTable({ rows }: { rows: PackageRow[] }) {
       {shown.length === 0 ? (
         <p className="panel mt-3 p-6 text-center text-[14px] text-muted">No analysed package matches these filters.</p>
       ) : (
-        <div className="panel mt-3 overflow-x-auto">
+        <>
+          <ul className="panel mt-3 divide-y divide-border sm:hidden">
+            {shown.map((r) => (
+              <li key={`${r.ecosystem}:${r.name}`}>
+                <Link href={packagePath(r.ecosystem, r.name)} className="flex items-start gap-3 px-4 py-3 active:bg-surface-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <PackageName ecosystem={r.ecosystem} name={r.name} link={false} />
+                      <VerdictBadge level={r.level} size="sm" />
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-muted">{r.finding ?? "No findings"}</p>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-subtle tabular">
+                      <span>{r.version ?? "–"}</span>
+                      <span>risk {Math.round(r.score)}</span>
+                      <span>{r.analysed}</span>
+                      {r.installTime && (
+                        <span className="border border-caution px-1.5 uppercase leading-4 tracking-[0.08em] text-caution">install-time</span>
+                      )}
+                    </p>
+                  </div>
+                  <ChevronRight size={16} aria-hidden="true" className="mt-1 shrink-0 text-subtle" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="panel mt-3 hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[720px] border-collapse text-left text-[14px]">
             <thead>
               <tr className="border-b-[1.5px] border-ink">
@@ -98,7 +125,8 @@ export function PackageTable({ rows }: { rows: PackageRow[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
