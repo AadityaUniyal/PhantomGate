@@ -1,0 +1,26 @@
+{
+  "seed": 20261227,
+  "window": [
+    "2026-09-01T00:00:00+00:00",
+    "2026-09-29T00:00:00+00:00"
+  ],
+  "checked": "2026-12-27",
+  "target": 500,
+  "outcomes": {
+    "pypi": {
+      "benign": 756,
+      "dropped": 42,
+      "malicious": 2
+    },
+    "npm": {
+      "benign": 757,
+      "malicious": 22,
+      "dropped": 21
+    }
+  },
+  "kept": {
+    "npm": 500,
+    "pypi": 500
+  },
+  "hard_cases": 40
+}

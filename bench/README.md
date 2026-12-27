@@ -144,6 +144,7 @@ This list is the input for the next engine version and for the case for sandboxe
 bench/
   README.md        this protocol
   make_sets.py     draws sets/dev.jsonl and sets/test.jsonl from the dataset's file list
+  make_benign.py   draws sets/benign.jsonl from new packages in a past window, with the relabel check
   sets/            one sample per line (name, version, category, date, git blob id) + meta.json
   run.py           static-v1 and the hook-only baseline -> results/<set>-static.jsonl
   report.py        recall with intervals, signals, coverage -> results/<set>-summary.md
@@ -157,6 +158,7 @@ Windows) and point the scripts at it:
 git clone --filter=blob:none --no-checkout https://github.com/DataDog/malicious-software-packages-dataset.git <dir>
 python bench/make_sets.py <dir>
 python bench/run.py dev <dir> && python bench/report.py dev
+python bench/make_benign.py <dir> && python bench/run.py benign && python bench/report.py benign
 ```
 
 ## Deviations
@@ -178,5 +180,10 @@ All of these were made before any test-set run, because the data forced them.
    every sample to report its size. It was stopped after about 280 MB. The fetched samples stayed
    encrypted inside git's object store, and nothing was extracted or run. The scripts list files
    without sizes.
-5. **Not built yet:** the benign sets (registry feeds) and the GuardDog run (needs Docker).
-   No false-positive figure is reported until they exist.
+5. **Benign window in the past.** The window is 1–28 September 2026, which closed more than 60
+   days before the draw, so the relabel check ran at once instead of two months later.
+   Candidates came from PyPI's changelog and npm's replication feed. The npm feed lists a package
+   at its latest change only, so npm packages created in the window but updated after it are
+   under-sampled. Malicious records were checked through OSV's batch API, which includes the
+   OSSF data, plus Datadog's manifest.
+6. **Not built yet:** the GuardDog run (needs Docker).

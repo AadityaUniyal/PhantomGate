@@ -1,6 +1,7 @@
 """Run the static analyzer and the hook-only baseline on one benchmark set.
 
-    python bench/run.py dev <path-to-dataset-clone> [--workers 4] [--limit N]
+    python bench/run.py dev <path-to-dataset-clone> [--workers 8] [--limit N]
+    python bench/run.py benign                       # live releases, fetched as in production
 
 Samples are read from the dataset's git objects straight into memory (`git cat-file`): they stay
 encrypted zips on disk, are decrypted only in memory by the analyzer, and are never extracted,
@@ -26,7 +27,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "analyzer" / "src"))
 
 from phantomgate_analyzer import ENGINE_VERSION  # noqa: E402
-from phantomgate_analyzer.analyze import analyse_archives  # noqa: E402
+from phantomgate_analyzer.analyze import analyse, analyse_archives  # noqa: E402
 
 PASSWORD = b"infected"            # the dataset's published password for every sample
 MAX_INFO = 32 << 20               # cap on the registry record read from a sample
@@ -109,6 +110,24 @@ def analyse_one(job: tuple[dict, bytes]) -> dict:
     return out
 
 
+def analyse_live(row: dict) -> dict:
+    """Benign releases are still on the registry: use the production path (download + digest check)."""
+    out = {k: row.get(k) for k in ("ecosystem", "name", "version", "subset", "created")}
+    out["label"] = "benign"
+    t0 = time.perf_counter()
+    try:
+        rep = analyse(row["ecosystem"], row["name"], row["version"])
+        signals = sorted({(f.signal, bool(f.install_time)) for f in rep.findings})
+        out.update(version=rep.release.version, level=rep.level, score=rep.score, engine=rep.engine,
+                   signals=[f"{s}{'@install' if it else ''}" for s, it in signals],
+                   hook_only=any(s in HOOK_SIGNALS for s, _ in signals), layout="registry", facts="registry", error=None)
+    except Exception as e:
+        out.update(level="error", score=None, engine=ENGINE_VERSION, signals=[], hook_only=False,
+                   layout=None, facts=None, error=f"{type(e).__name__}: {str(e)[:200]}")
+    out["seconds"] = round(time.perf_counter() - t0, 3)
+    return out
+
+
 def fetch_and_analyse(job: tuple[str, dict]) -> dict:
     """Read one sample from the dataset's git objects into memory, then analyse it.
 
@@ -128,8 +147,8 @@ def fetch_and_analyse(job: tuple[str, dict]) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("set", choices=["dev", "test"])
-    ap.add_argument("repo")
+    ap.add_argument("set", choices=["dev", "test", "benign"])
+    ap.add_argument("repo", nargs="?", help="dataset clone (not needed for the benign set)")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int)
     args = ap.parse_args()
@@ -138,7 +157,9 @@ def main() -> int:
     out_path = HERE / "results" / f"{args.set}-static.jsonl"
     done = 0
     with ProcessPoolExecutor(args.workers) as pool, open(out_path, "w", encoding="utf-8", newline="\n") as out:
-        for result in pool.map(fetch_and_analyse, [(args.repo, r) for r in rows]):
+        jobs = pool.map(analyse_live, rows) if args.set == "benign" else \
+            pool.map(fetch_and_analyse, [(args.repo, r) for r in rows])
+        for result in jobs:
             out.write(json.dumps(result, sort_keys=True) + "\n")
             done += 1
             if done % 100 == 0:
