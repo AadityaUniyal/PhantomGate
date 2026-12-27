@@ -17,7 +17,7 @@ from .report import Analysis, all_keys, analyse
 from .upload import as_sql, payload, send
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_PROMPTS = os.path.join(HERE, "prompts", "v1.jsonl")
+DEFAULT_PROMPTS = os.path.join(HERE, "prompts", "coding-tasks.jsonl")
 DEFAULT_OUT = os.path.join(HERE, "out")
 PYPI_INDEX_HELP = ("download PyPI's full project list (~10 MB, cached a day) for PyPI's exact "
                    "'too similar' rule; without it only separator-free spellings are probed")

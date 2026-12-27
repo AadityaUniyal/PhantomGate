@@ -192,10 +192,10 @@ class Upload(unittest.TestCase):
 class Prompts(unittest.TestCase):
     def test_repo_prompt_set(self):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        ps = load(os.path.join(here, "prompts", "v1.jsonl"))
+        ps = load(os.path.join(here, "prompts", "coding-tasks.jsonl"))
         self.assertEqual(len(ps.prompts), 60)
         self.assertEqual({p.ecosystem for p in ps.prompts}, {"pypi", "npm"})
-        self.assertRegex(ps.id, r"^v1@[0-9a-f]{12}$")
+        self.assertRegex(ps.id, r"^coding-tasks@[0-9a-f]{12}$")
 
     def test_id_ignores_line_endings(self):
         with tempfile.TemporaryDirectory() as d:

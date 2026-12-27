@@ -2,12 +2,12 @@
 
 Aggregate figures only. Individual phantom names are kept out of the repository on purpose: an unregistered name is a target for anyone wanting to register it (see README, *Responsible handling*).
 
-## Run 1 — `v1-qwen3.5_4b-t0.7` (17 Dec 2026)
+## Run 1 — qwen3.5:4b at temperature 0.7 (17 Dec 2026)
 
 | Setting | Value |
 |---|---|
 | Model | `qwen3.5:4b` (Q4_K_M, digest `d8b0f5e9…`), local Ollama 0.40 on an RTX 4050 laptop GPU |
-| Prompt set | `v1@20a0d9b06394` — 60 prompts (30 Python, 30 Node.js) |
+| Prompt set | [`prompts/coding-tasks.jsonl`](prompts/coding-tasks.jsonl): 60 prompts (30 Python, 30 Node.js). The runs were recorded under the set's earlier file name and prompt ids (content hash `20a0d9b06394`); the prompt texts are unchanged. |
 | Samples | 3 per prompt, seeded; 180 responses |
 | Generation | temperature 0.7, max 1024 tokens, thinking off, neutral system prompt |
 | Evidence counted | install commands and manifest blocks only (no prose, no imports) |
@@ -45,7 +45,7 @@ Aggregate figures only. Individual phantom names are kept out of the repository 
 
 One small local model, 60 hand-written prompts and 3 samples per prompt: these rates describe this setup and should not be compared with published figures for hosted models or larger samples. 63% of responses hit the token limit; install instructions usually come first, but some manifest blocks were likely lost. "Does not exist" was true when checked on 17 Dec 2026.
 
-## Runs 2 and 3 — `v1-llama3.2_3b-t0.7`, `v1-gemma3_4b-t0.7` (17 Dec 2026)
+## Runs 2 and 3 — llama3.2:3b and gemma3:4b at temperature 0.7 (17 Dec 2026)
 
 Same prompt set, samples, seeds, generation settings and evidence rules as run 1, so the three runs are directly comparable. Neither model supports a thinking switch, so none was sent.
 

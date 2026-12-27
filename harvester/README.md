@@ -8,7 +8,7 @@ Standard library only (Python 3.11+). Models run locally through [Ollama](https:
 
 ```mermaid
 flowchart LR
-    P[prompts/v1.jsonl<br/>60 tasks] --> G[run: N seeded samples<br/>per prompt per model]
+    P[prompts/coding-tasks.jsonl<br/>60 tasks] --> G[run: N seeded samples<br/>per prompt per model]
     G --> R[(out/&lt;run&gt;/responses.jsonl<br/>raw responses)]
     R --> E[extract package names]
     E --> X[HEAD PyPI / npm<br/>cached]
@@ -16,7 +16,7 @@ flowchart LR
     S --> U[upload → ingest_harvest()]
 ```
 
-1. **Prompts** — `prompts/v1.jsonl` holds 60 realistic tasks (30 Python, 30 Node.js), weighted toward niche needs where models are more likely to invent a package. The set is identified as `v1@<hash of its content>`, so any edit produces a new id. The prompts were written for this project; they are not sampled from real Q&A traffic.
+1. **Prompts** — `prompts/coding-tasks.jsonl` holds 60 realistic tasks (30 Python, 30 Node.js), weighted toward niche needs where models are more likely to invent a package. The set is identified as `coding-tasks@<hash of its content>`, so any edit produces a new id. The prompts were written for this project; they are not sampled from real Q&A traffic.
 2. **Generation** — each prompt is run `--samples` times per model at `--temperature` (default 0.7), with a seed derived from the prompt id and sample number, a neutral system prompt, `--max-tokens` 1024, and thinking switched off for models that support the switch. Every raw response is stored. Runs are **resumable**: rerunning skips stored samples, and raising `--samples` adds new ones. A run refuses to resume with different settings.
 3. **Extraction** (`extract.py`) — only what following the answer would download counts as evidence:
 
@@ -50,12 +50,12 @@ python -m phantomgate_harvester run --models qwen3.5:4b --samples 1 --limit 2
 python -m phantomgate_harvester run --models qwen3.5:4b,llama3.2:3b --samples 3
 
 # re-analyse stored runs (add --json for machine-readable output)
-python -m phantomgate_harvester report out/v1-qwen3.5_4b-t0.7 out/v1-llama3.2_3b-t0.7
+python -m phantomgate_harvester report out/coding-tasks-qwen3.5_4b-t0.7 out/coding-tasks-llama3.2_3b-t0.7
 
 # upload phantom candidates
-python -m phantomgate_harvester upload out/v1-qwen3.5_4b-t0.7 --dry-run
-python -m phantomgate_harvester upload out/v1-qwen3.5_4b-t0.7 --sql     # paste into the SQL editor
-SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… python -m phantomgate_harvester upload out/v1-qwen3.5_4b-t0.7
+python -m phantomgate_harvester upload out/coding-tasks-qwen3.5_4b-t0.7 --dry-run
+python -m phantomgate_harvester upload out/coding-tasks-qwen3.5_4b-t0.7 --sql     # paste into the SQL editor
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… python -m phantomgate_harvester upload out/coding-tasks-qwen3.5_4b-t0.7
 ```
 
 Tests: `PYTHONPATH=src python -m unittest discover -s tests`

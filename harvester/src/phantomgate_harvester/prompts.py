@@ -1,4 +1,4 @@
-"""Versioned prompt sets (JSON Lines: id, ecosystem, category, prompt)."""
+"""Prompt sets (JSON Lines: id, ecosystem, category, prompt), identified by name and content hash."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class Prompt:
 
 @dataclass(frozen=True)
 class PromptSet:
-    name: str  # e.g. "v1"
+    name: str  # the file name without extension, e.g. "coding-tasks"
     digest: str  # sha256 of the file, first 12 hex chars
     prompts: tuple[Prompt, ...]
 
