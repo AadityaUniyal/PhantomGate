@@ -1,6 +1,6 @@
 # Detection benchmark: protocol
 
-How well does the static analyzer (`static-v1`, then `static-v2`) catch real malicious packages, and how often does
+How well does the static analyzer (`static-v1`, `static-v2`, `static-v3`) catch real malicious packages, and how often does
 it flag legitimate new ones? This file fixes the method **before** any sample is run, so the
 results can't be tuned to look good afterwards. Changes after the first test run are listed under
 *Deviations* with the reason.
@@ -66,7 +66,7 @@ window closes, re-check each release:
 
 | System | What it is | Notes |
 |---|---|---|
-| **static-v1**, **static-v2** | This analyzer, offline mode (below) | The system under test; v2 is the frozen revision (Deviation 6) |
+| **static-v1**, **v2**, **v3** | This analyzer, offline mode (below) | The system under test; v2 is the version run on the test set (Deviation 6), v3 came after it (Deviation 7) |
 | **Hook-only** | Positive whenever an install hook or `.pth` exists | Shows what the rules add over "it runs code at install" |
 | **GuardDog** | Datadog's open-source scanner (Apache-2.0), pinned version, local-archive scan | **Biased in its favour:** Datadog says most dataset samples were found by GuardDog rules. Report its recall but don't claim a win over it on this data. Compare on the benign sets and on misses instead. |
 | Existence check | "Does the name exist on the registry?" | Not run. Its recall on registered malware is 0 by construction, which is the motivation for the project. |
@@ -154,6 +154,7 @@ bench/
   sets/            one sample per line (name, version, category, date, git blob id) + meta.json
   run.py           the analyzer and the hook-only baseline -> results/<set>-<engine>.jsonl
   report.py        recall with intervals, signals, coverage -> results/<set>-<engine>-summary.md
+  probe.py         counts for candidate signals before they become rules (dev and benign only)
   results/         committed per-sample verdicts and summaries, no code
 ```
 
@@ -198,4 +199,9 @@ All of these were made before any test-set run, because the data forced them.
    its false-positive rate for `static-v2` is optimistic. An unbiased rate needs a fresh benign
    window drawn after the freeze. The test set has still not been run, so its recall stays
    unbiased.
-7. **Not built yet:** the GuardDog run (needs Docker).
+7. **`static-v3` after the test run (27 Dec 2026).** The test set is spent, so v3 was designed on
+   dev and benign only (with `probe.py`, see [v3 notes](results/v3-notes.md)) and has no
+   unbiased recall yet. Quoting one needs a new held-out set: malware discovered after
+   27 Dec 2026, drawn once it exists. An unbiased false-positive rate likewise needs a benign
+   window nobody has looked at.
+8. **Not built yet:** the GuardDog run (needs Docker).
