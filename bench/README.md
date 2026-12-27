@@ -74,20 +74,21 @@ window closes, re-check each release:
 The CLI's metadata engine (`metadata-v2`) is left out because it needs live registry metadata,
 which no longer exists for deleted releases.
 
-## Offline mode (code change needed)
+## Offline mode
 
-`analyse()` fetches from registries, so it can't read a deleted release. The benchmark adds
-`analyse_archives(ecosystem, [(filename, bytes)])`. It runs the same `archive.read`,
-`context_for`, `scan` and `score` path on bytes from a sample, decrypted in memory and never
-written to disk. Known differences from production, reported as threats to validity:
+`analyse()` fetches from registries, so it can't read a deleted release.
+`analyse_archives()` runs the same `archive.read`, `context_for`, `scan` and `score` path on a
+sample held in memory. The sample is decrypted in memory only and never written to disk.
 
-- **npm:** install scripts come from the tarball's `package.json`, not the registry manifest.
-  These are usually identical, but an attacker can make them differ.
-- **PyPI:** a sample is one artifact. `has_wheel` is set from that artifact, so for an sdist,
-  `setup.py` counts as install-time code even if the real release also shipped a wheel.
-- **Sample format:** if a sample zip holds unpacked files rather than the original archive, the
-  adapter builds the listing from the zip members. The first dev sample decides which case
-  applies, and the result is written down here.
+- **Package directory:** each sample is an encrypted zip of the unpacked package inside wrapper
+  folders: `tmp/<random>/<name>/package/` for npm, `<name>-<version>/` or a wheel's folders for
+  PyPI. `bench/run.py` finds the package directory from file names alone and passes it as
+  `root`.
+- **Registry facts:** most samples also carry the registry's own record of the release
+  (`package_info-*.json`). npm install scripts are taken from it, and for PyPI it gives the list
+  of release files, which shows whether a wheel existed. So the verdict uses the same facts as
+  production. When the record is missing, the run falls back to the tarball's `package.json`
+  and to the layout of the sample. The summary reports how many samples used each source.
 
 ## Metrics
 
@@ -137,17 +138,45 @@ This list is the input for the next engine version and for the case for sandboxe
   versions, and aggregate results. **Never committed:** archives, decrypted files, or code
   excerpts longer than the analyzer's one-line evidence.
 
-## Layout (to be built)
+## Layout
 
 ```
 bench/
   README.md        this protocol
-  sets/            dev.jsonl, test.jsonl, benign.jsonl: labels and SHA-256, no code
-  run.py           runs every system on a set, writes results/<set>-<system>.jsonl
-  report.py        metrics, intervals and per-rule tables -> results/summary.md
-  results/         committed aggregates, with dataset SHA and tool versions
+  make_sets.py     draws sets/dev.jsonl and sets/test.jsonl from the dataset's file list
+  sets/            one sample per line (name, version, category, date, git blob id) + meta.json
+  run.py           static-v1 and the hook-only baseline -> results/<set>-static.jsonl
+  report.py        recall with intervals, signals, coverage -> results/<set>-summary.md
+  results/         committed per-sample verdicts and summaries, no code
+```
+
+To reproduce, make a partial clone without a checkout (some dataset paths are invalid on
+Windows) and point the scripts at it:
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/DataDog/malicious-software-packages-dataset.git <dir>
+python bench/make_sets.py <dir>
+python bench/run.py dev <dir> && python bench/report.py dev
 ```
 
 ## Deviations
 
-None yet.
+All of these were made before any test-set run, because the data forced them.
+
+1. **Sample format.** Samples are unpacked packages inside wrapper folders, not the original
+   archives. Offline mode takes a `root` directory, and registry facts come from the sample's own
+   registry record (see *Offline mode*). This removes two validity threats that the first
+   draft listed.
+2. **Sample identity.** Samples are identified by their git blob id, a SHA-1 of the encrypted
+   zip that the dataset's history pins, instead of a separate SHA-256.
+3. **Smaller test sets for PyPI.** After the split date there are only 125 PyPI
+   malicious-intent names (after removing names already seen before the split, so the test
+   set holds no near-duplicates of dev) and 16 compromised PyPI names. All of them are used,
+   and their intervals are wider. Before the split there are only 23 compromised npm names and
+   1 compromised PyPI name, so the dev set has few compromised samples.
+4. **Accidental bulk fetch.** While indexing, `git ls-tree --long` made the partial clone fetch
+   every sample to report its size. It was stopped after about 280 MB. The fetched samples stayed
+   encrypted inside git's object store, and nothing was extracted or run. The scripts list files
+   without sizes.
+5. **Not built yet:** the benign sets (registry feeds) and the GuardDog run (needs Docker).
+   No false-positive figure is reported until they exist.

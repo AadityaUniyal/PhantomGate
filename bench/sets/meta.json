@@ -1,0 +1,24 @@
+{
+  "dataset": "https://github.com/DataDog/malicious-software-packages-dataset",
+  "commit": "c8768edd47d395b07d04abf00476b2850aabe661",
+  "seed": 20261227,
+  "split": "2025-07-01",
+  "caps": {
+    "malicious_intent": 500,
+    "compromised_lib": 250
+  },
+  "counts": {
+    "dev": {
+      "npm/malicious_intent": 500,
+      "npm/compromised_lib": 23,
+      "pypi/malicious_intent": 500,
+      "pypi/compromised_lib": 1
+    },
+    "test": {
+      "npm/malicious_intent": 500,
+      "npm/compromised_lib": 250,
+      "pypi/malicious_intent": 125,
+      "pypi/compromised_lib": 16
+    }
+  }
+}
