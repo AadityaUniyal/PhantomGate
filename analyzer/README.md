@@ -81,11 +81,13 @@ The runs found three pattern bugs, all fixed and covered by tests:
 It also found that awscli took 289 s because it ships about 70 MB of JSON API models. Large data
 JSON is now skipped (code that loads it is still scanned), which brought it to 36 s.
 
-**Detection: not measured on real malware yet.** The tests use inert synthetic samples
-(credential-stealing postinstall script, base64 `exec` in `setup.py`, `.pth` environment dump),
-which show the rules work as designed but say nothing about recall. Real recall needs a labelled
-set of known-malicious releases: see the [benchmark protocol](../bench/README.md). Those samples must stay encrypted at
-rest, be read only by this code path, and never be committed.
+**Detection: first dev-set run.** On 1,024 known-malicious samples from Datadog's dataset,
+37.0% reach `caution` and 15.4% reach `block` ([summary](../bench/results/dev-summary.md),
+[notes](../bench/results/dev-notes.md)). The main gap is code that runs on import, which
+`static-v1` gives no weight. The held-out test set waits until the rules are revised and frozen,
+as the [benchmark protocol](../bench/README.md) requires. The unit tests use only inert synthetic
+samples. Real samples stay encrypted at rest, are read only by this code path, and are never
+committed.
 
 ## Usage
 

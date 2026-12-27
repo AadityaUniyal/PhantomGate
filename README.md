@@ -87,7 +87,7 @@ Inputs such as `paths`, `fail-on` and `new-only` are listed in [`action.yml`](ac
 
 - **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([RESULTS.md](harvester/RESULTS.md)).
 - **0 false blocks** on 40 popular packages (20 npm, 20 PyPI): 4 caution, 36 safe.
-- **Not yet measured:** detection rate on real malware. That needs a labelled benchmark, which is next.
+- **Detection is the weak point so far:** on 1,024 known-malicious samples (the [benchmark](bench/README.md)'s dev set), 37% reach `caution` and 15% reach `block`. Most misses run their code on import rather than at install. The held-out test set hasn't been run yet.
 
 ## Built with
 
