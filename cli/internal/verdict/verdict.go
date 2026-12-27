@@ -1,7 +1,6 @@
 // Package verdict turns registry metadata into an explainable risk verdict.
 //
-// This is engine "metadata-v2": a transparent weighted sum of
-// signals that can be computed locally from public registry metadata alone.
+// The engine is a transparent weighted sum of signals that can be computed locally from public registry metadata alone.
 // Because metadata cannot prove malice, this engine never returns LevelBlock;
 // block verdicts require analysis evidence (static or sandbox) from the service.
 package verdict
@@ -13,9 +12,9 @@ import (
 	"github.com/AadityaUniyal/PhantomGate/cli/internal/registry"
 )
 
-// EngineVersion names the scoring rules. v1 added npm scope ownership for missing names;
-// v2 adds names the registry refuses (PyPI standard-library names, too-similar names).
-const EngineVersion = "metadata-v2"
+// EngineVersion names the scoring rules by the date they last changed. Cached verdicts from
+// any other local engine are ignored, so changing the rules means changing this.
+const EngineVersion = "metadata-2026.12.18"
 
 // Level matches public.verdict_level in the database.
 type Level string

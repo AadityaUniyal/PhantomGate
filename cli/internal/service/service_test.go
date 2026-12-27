@@ -72,14 +72,14 @@ func TestLookupPicksExactMatch(t *testing.T) {
 		   "reasons": [], "engine_version": "x", "signature": null, "verdict_at": "2026-12-01T00:00:00Z"},
 		  {"name_sha256": "` + fullHash + `", "level": "block", "score": 91.5,
 		   "reasons": [{"signal": "credential_access", "message": "Reads ~/.aws/credentials at install time.", "weight": 60}, "junk"],
-		   "engine_version": "static-v1", "signature": null, "verdict_at": "2026-12-02T03:04:05Z"}
+		   "engine_version": "static-2026.12.27", "signature": null, "verdict_at": "2026-12-02T03:04:05Z"}
 		]`
 	})
 	got, found, err := c.Lookup(context.Background(), spec)
 	if err != nil || !found {
 		t.Fatalf("Lookup = found %v, err %v", found, err)
 	}
-	if got.Level != verdict.LevelBlock || got.Score != 91.5 || got.EngineVersion != "static-v1" {
+	if got.Level != verdict.LevelBlock || got.Score != 91.5 || got.EngineVersion != "static-2026.12.27" {
 		t.Errorf("unexpected verdict %+v", got)
 	}
 	if len(got.Reasons) != 1 || got.Reasons[0].Signal != "credential_access" {

@@ -307,12 +307,10 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
 
 # --- scoring --------------------------------------------------------------------------
 
-# (weight anywhere, weight in install-time code). static-v2 changes, measured on the benchmark's
-# dev and benign sets (bench/results/benign-notes.md):
+# (weight anywhere, weight in install-time code), set from the benchmark (bench/RESULTS.md):
 #   - an install hook alone reaches caution (30): the best single signal measured;
 #   - credential paths, environment dumps and bare-IP URLs weigh nothing outside install-time
-#     code, where legitimate packages use them 15-45 times as often as malware does.
-# static-v3 (bench/results/v3-notes.md):
+#     code, where legitimate packages use them 15-45 times as often as malware does;
 #   - self_publish reaches caution: registry spam, which never attacks the installer, so it is
 #     never decisive;
 #   - network or shell use in install-time code is decisive when the same install-time code also
@@ -336,8 +334,8 @@ WEIGHTS = {
 # Install-time code that does any of these is treated as malicious.
 DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js",
             "recon_at_install"}
-# These are decisive anywhere outside test files (Finding.strong), because import-time malware is
-# the main miss of static-v1 and they rarely appear in legitimate code: exfiltration hosts other
+# These are decisive anywhere outside test files (Finding.strong), because much malware runs on
+# import rather than at install, and they rarely appear in legitimate code: exfiltration hosts other
 # than Telegram's bot API, and executing decoded data.
 STRONG_ANYWHERE = {"exfil_endpoint", "obfuscated_exec"}
 

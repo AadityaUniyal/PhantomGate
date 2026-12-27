@@ -119,7 +119,7 @@ func (c *Client) Lookup(ctx context.Context, spec pkgname.Spec) (result verdict.
 		if err != nil {
 			return verdict.Result{}, false, fmt.Errorf("%w: %v", ErrUnavailable, err)
 		}
-		// TODO(v1): verify row.Signature (Ed25519) against the embedded public key and
+		// TODO: verify row.Signature (Ed25519) against the embedded public key and
 		// reject unsigned or invalid verdicts.
 		return verdict.Result{
 			Level:         level,

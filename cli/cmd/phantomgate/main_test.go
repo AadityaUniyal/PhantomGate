@@ -159,7 +159,7 @@ func (f *fakeService) Lookup(_ context.Context, s pkgname.Spec) (verdict.Result,
 func TestServiceVerdictTakesPrecedence(t *testing.T) {
 	fc := &fakeClient{byName: map[string]*registry.Metadata{"requests": established()}}
 	fs := &fakeService{byName: map[string]verdict.Result{
-		"requests": {Level: verdict.LevelBlock, Score: 95, EngineVersion: "static-v1",
+		"requests": {Level: verdict.LevelBlock, Score: 95, EngineVersion: "static-2026.12.27",
 			Reasons: []verdict.Reason{{Signal: "credential_access", Message: "Reads ~/.aws/credentials.", Weight: 60}}},
 	}}
 	d := testDeps(t, fc)

@@ -133,7 +133,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(score(f)[:2], ("safe", 0.0))
 
     def test_exfil_host_blocks_anywhere_except_telegram_and_tests(self):
-        # static-v2: an exfiltration host in code that runs on import is decisive ...
+        # An exfiltration host in code that runs on import is decisive ...
         self.assertEqual(score(findings_for("npm", npm_pkg(None, {"lib.js": STEALER_JS}), "x.tgz"))[0], "block")
         # ... but Telegram's bot API is an ordinary messaging API for libraries ...
         self.assertNotEqual(score(findings_for("npm", npm_pkg(None, {"bot.js": TELEGRAM_JS}), "x.tgz"))[0], "block")
@@ -189,7 +189,7 @@ class Rules(unittest.TestCase):
         with_wheel = findings_for("pypi", sdist, "zz-1.0.tar.gz", has_wheel=True)
         self.assertNotIn("install_hook", {x.signal for x in with_wheel})
         self.assertIn(("obfuscated_exec", False), {(x.signal, x.install_time) for x in with_wheel})
-        # static-v2: executing decoded data is decisive wherever it appears.
+        # Executing decoded data is decisive wherever it appears.
         self.assertEqual(score(with_wheel)[0], "block")
 
     def test_pth_import_is_install_time(self):

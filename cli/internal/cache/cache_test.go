@@ -118,7 +118,7 @@ func TestBatchDefersWritesUntilFlush(t *testing.T) {
 func TestOlderLocalEngineIsStale(t *testing.T) {
 	clock := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
 	s := newStore(t, &clock)
-	for k, engine := range map[string]string{"old": "metadata-v1", "cur": verdict.EngineVersion, "svc": "static-v1"} {
+	for k, engine := range map[string]string{"old": "metadata-2026.12.01", "cur": verdict.EngineVersion, "svc": "static-2026.12.27"} {
 		if err := s.Put(k, "npm:"+k, verdict.Result{Level: verdict.LevelSafe, EngineVersion: engine}); err != nil {
 			t.Fatal(err)
 		}
