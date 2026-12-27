@@ -92,8 +92,9 @@ Datadog's dataset (the benchmark's dev set), 27.4% reach `block` and 69.2% reach
 1 reaches `block` and 1.4% reach `caution` ([v2 notes](../bench/results/v2-notes.md)). `caution`
 is now mostly the install-hook rule, and code that runs on import without contacting a known
 exfiltration host is still missed. The benign rate is optimistic because two exceptions were
-chosen on that set. The held-out test set is next, run once with the frozen `static-v2`, as
-the [benchmark protocol](../bench/README.md) requires. The unit tests use only inert synthetic
+chosen on that set. On the held-out test set (891 later samples, run once), `static-v2` blocks 25.4% and flags
+67.0%, short of the [protocol](../bench/README.md)'s targets of 50% and 80%; PyPI malware that
+ships as a wheel and runs on import is the largest gap ([test notes](../bench/results/test-notes.md)). The unit tests use only inert synthetic
 samples. Real samples stay encrypted at rest, are read only by this code path, and are never
 committed.
 

@@ -87,7 +87,7 @@ Inputs such as `paths`, `fail-on` and `new-only` are listed in [`action.yml`](ac
 
 - **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([RESULTS.md](harvester/RESULTS.md)).
 - **1 block** on 985 random packages first published in September 2026 (an offensive-security toolkit), none on 40 popular hard cases, and 1.4% `caution`. In that same window, 2.8% of new npm packages turned out to be known malware.
-- **Detection is still the weak point:** on 1,024 known-malicious samples (the [benchmark](bench/README.md)'s dev set), the current rules (`static-v2`) block 27% and flag 69%. Most of the flags come from the install hook alone, and code that runs on import is still mostly missed ([notes](bench/results/v2-notes.md)). The held-out test set hasn't been run yet.
+- **Detection is still the weak point:** on 891 held-out known-malicious samples (the [benchmark](bench/README.md)'s test set, run once), the current rules (`static-v2`) block 25% and flag 67%, short of the 50% and 80% set as targets in advance. Most flags come from the install hook alone, and code that runs on import, common in newer PyPI malware, is mostly missed ([test notes](bench/results/test-notes.md)).
 
 ## Built with
 
