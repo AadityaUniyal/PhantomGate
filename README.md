@@ -86,8 +86,9 @@ Inputs such as `paths`, `fail-on` and `new-only` are listed in [`action.yml`](ac
 ## Results so far
 
 - **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([RESULTS.md](harvester/RESULTS.md)).
-- **1 block** on 985 random packages first published in September 2026 (an offensive-security toolkit), none on 40 popular hard cases, and 1.4% `caution`. In that same window, 2.8% of new npm packages turned out to be known malware.
-- **Detection is still the weak point:** on 891 held-out known-malicious samples (the [benchmark](bench/README.md)'s test set, run once), the current rules (`static-v2`) block 25% and flag 67%, short of the 50% and 80% set as targets in advance. Most flags come from the install hook alone, and code that runs on import, common in newer PyPI malware, is mostly missed ([test notes](bench/results/test-notes.md)).
+- **1 block** on 988 random packages first published in September 2026 (an offensive-security toolkit), none on 40 popular hard cases, and 1.5% `caution`. In that same window, 2.8% of new npm packages turned out to be known malware.
+- **Detection is still the weak point:** on 891 held-out known-malicious samples (the [benchmark](bench/README.md)'s test set, run once), `static-v2` blocked 25% and flagged 67%, short of the 50% and 80% set as targets in advance ([test notes](bench/results/test-notes.md)).
+- **The current rules (`static-v3`)** add install-time reconnaissance and registry-spam signals. On the dev set they block 37% and flag 88%; without the spam samples, 46% and 85%. These are dev figures, not held-out ones: a new held-out set is needed to confirm them ([v3 notes](bench/results/v3-notes.md)).
 
 ## Built with
 
