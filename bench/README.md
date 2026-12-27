@@ -1,6 +1,6 @@
 # Detection benchmark: protocol
 
-How well does the static analyzer (`static-v1`) catch real malicious packages, and how often does
+How well does the static analyzer (`static-v1`, then `static-v2`) catch real malicious packages, and how often does
 it flag legitimate new ones? This file fixes the method **before** any sample is run, so the
 results can't be tuned to look good afterwards. Changes after the first test run are listed under
 *Deviations* with the reason.
@@ -66,7 +66,7 @@ window closes, re-check each release:
 
 | System | What it is | Notes |
 |---|---|---|
-| **static-v1** | This analyzer, offline mode (below) | The system under test |
+| **static-v1**, **static-v2** | This analyzer, offline mode (below) | The system under test; v2 is the frozen revision (Deviation 6) |
 | **Hook-only** | Positive whenever an install hook or `.pth` exists | Shows what the rules add over "it runs code at install" |
 | **GuardDog** | Datadog's open-source scanner (Apache-2.0), pinned version, local-archive scan | **Biased in its favour:** Datadog says most dataset samples were found by GuardDog rules. Report its recall but don't claim a win over it on this data. Compare on the benign sets and on misses instead. |
 | Existence check | "Does the name exist on the registry?" | Not run. Its recall on registered malware is 0 by construction, which is the motivation for the project. |
@@ -146,8 +146,8 @@ bench/
   make_sets.py     draws sets/dev.jsonl and sets/test.jsonl from the dataset's file list
   make_benign.py   draws sets/benign.jsonl from new packages in a past window, with the relabel check
   sets/            one sample per line (name, version, category, date, git blob id) + meta.json
-  run.py           static-v1 and the hook-only baseline -> results/<set>-static.jsonl
-  report.py        recall with intervals, signals, coverage -> results/<set>-summary.md
+  run.py           the analyzer and the hook-only baseline -> results/<set>-<engine>.jsonl
+  report.py        recall with intervals, signals, coverage -> results/<set>-<engine>-summary.md
   results/         committed per-sample verdicts and summaries, no code
 ```
 
@@ -186,4 +186,10 @@ All of these were made before any test-set run, because the data forced them.
    at its latest change only, so npm packages created in the window but updated after it are
    under-sampled. Malicious records were checked through OSV's batch API, which includes the
    OSSF data, plus Datadog's manifest.
-6. **Not built yet:** the GuardDog run (needs Docker).
+6. **Rules revised on dev and benign (`static-v2`, frozen on 27 Dec 2026).** The changes came
+   from the dev misses and from comparing signals between dev and the benign set (see
+   [v2 notes](results/v2-notes.md)). Because the benign set was looked at while choosing them,
+   its false-positive rate for `static-v2` is optimistic. An unbiased rate needs a fresh benign
+   window drawn after the freeze. The test set has still not been run, so its recall stays
+   unbiased.
+7. **Not built yet:** the GuardDog run (needs Docker).
