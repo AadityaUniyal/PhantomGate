@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js"}
+DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js", "recon_at_install"}
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -101,7 +101,7 @@ def summarise(name: str) -> str:
     return "\n".join(out) + "\n"
 
 
-ENGINE = "static-v2"
+ENGINE = "static-v3"
 
 
 def load(name: str, engine: str | None = None) -> list[dict]:
