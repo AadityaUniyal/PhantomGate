@@ -1,6 +1,6 @@
 # Benign-set notes (27 Dec 2026)
 
-First run of `static-v1` on the benign set. Numbers are in [benign-summary.md](benign-summary.md),
+First run of `static-v1` on the benign set. Numbers are in [benign-static-v1-summary.md](benign-static-v1-summary.md),
 and the set itself is described in `sets/benign-meta.json`. Recall figures below come from the
 dev set, so like the dev notes they guide the next engine version and decide nothing.
 

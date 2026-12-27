@@ -1,7 +1,7 @@
 # Dev-set notes (27 Dec 2026)
 
 First run of `static-v1` on the dev set, before any rule change. Numbers are in
-[dev-summary.md](dev-summary.md). The dev set is for learning and fixing; the test set has not
+[dev-static-v1-summary.md](dev-static-v1-summary.md). The dev set is for learning and fixing; the test set has not
 been run.
 
 ## Against the success criteria

@@ -5,7 +5,7 @@
 
 Samples are read from the dataset's git objects straight into memory (`git cat-file`): they stay
 encrypted zips on disk, are decrypted only in memory by the analyzer, and are never extracted,
-installed, imported or run. Writes bench/results/<set>-static.jsonl: one line per sample with
+installed, imported or run. Writes bench/results/<set>-<engine>.jsonl: one line per sample with
 the verdict, the signals that fired and where the registry facts came from, but no code.
 """
 
@@ -98,9 +98,9 @@ def analyse_one(job: tuple[dict, bytes]) -> dict:
         rep = analyse_archives(row["ecosystem"], registry_name(row["ecosystem"], row["name"]), row["version"],
                                [("sample.zip", data)], password=PASSWORD, root=facts["root"],
                                has_wheel=facts["has_wheel"], install_scripts=facts["install_scripts"])
-        signals = sorted({(f.signal, bool(f.install_time)) for f in rep.findings})
+        signals = sorted({(f.signal, "install" if f.install_time else ("strong" if f.strong else "")) for f in rep.findings})
         out.update(level=rep.level, score=rep.score, engine=rep.engine,
-                   signals=[f"{s}{'@install' if it else ''}" for s, it in signals],
+                   signals=[f"{s}@{where}" if where else s for s, where in signals],
                    hook_only=any(s in HOOK_SIGNALS for s, _ in signals),
                    layout=facts["layout"], facts=facts["facts"], error=None)
     except Exception as e:  # recorded per sample; one bad sample must not stop the run
@@ -117,9 +117,9 @@ def analyse_live(row: dict) -> dict:
     t0 = time.perf_counter()
     try:
         rep = analyse(row["ecosystem"], row["name"], row["version"])
-        signals = sorted({(f.signal, bool(f.install_time)) for f in rep.findings})
+        signals = sorted({(f.signal, "install" if f.install_time else ("strong" if f.strong else "")) for f in rep.findings})
         out.update(version=rep.release.version, level=rep.level, score=rep.score, engine=rep.engine,
-                   signals=[f"{s}{'@install' if it else ''}" for s, it in signals],
+                   signals=[f"{s}@{where}" if where else s for s, where in signals],
                    hook_only=any(s in HOOK_SIGNALS for s, _ in signals), layout="registry", facts="registry", error=None)
     except Exception as e:
         out.update(level="error", score=None, engine=ENGINE_VERSION, signals=[], hook_only=False,
@@ -154,7 +154,7 @@ def main() -> int:
     args = ap.parse_args()
     rows = [json.loads(ln) for ln in open(HERE / "sets" / f"{args.set}.jsonl", encoding="utf-8")][: args.limit]
     (HERE / "results").mkdir(exist_ok=True)
-    out_path = HERE / "results" / f"{args.set}-static.jsonl"
+    out_path = HERE / "results" / f"{args.set}-{ENGINE_VERSION}.jsonl"
     done = 0
     with ProcessPoolExecutor(args.workers) as pool, open(out_path, "w", encoding="utf-8", newline="\n") as out:
         jobs = pool.map(analyse_live, rows) if args.set == "benign" else \

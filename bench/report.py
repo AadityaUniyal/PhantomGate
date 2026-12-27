@@ -1,7 +1,7 @@
 """Summarise a benchmark run: recall with 95% Wilson intervals, the baseline, signals, coverage.
 
-    python bench/report.py dev        # reads results/dev-static.jsonl, writes results/dev-summary.md
-    python bench/report.py benign     # false positives, and precision using the dev-set recall
+    python bench/report.py dev [engine]     # reads results/dev-<engine>.jsonl, writes results/dev-<engine>-summary.md
+    python bench/report.py benign [engine]  # false positives, and precision using the same engine's dev recall
 """
 
 from __future__ import annotations
@@ -63,8 +63,9 @@ def summarise(name: str) -> str:
                    f"{pct(cau, len(g))} | {pct(hook, len(g))} |")
 
     out += ["", "## Signals", "",
-            "Share of samples in which each signal fired, anywhere and in install-time code.", "",
-            "| Signal | npm | PyPI | of which install-time |", "|---|---|---|---|"]
+            "Samples in which each signal fired anywhere, in install-time code, and as a strong match "
+            "outside install-time code (decisive since static-v2).", "",
+            "| Signal | npm | PyPI | install-time | strong elsewhere |", "|---|---|---|---|---|"]
     sig = collections.defaultdict(lambda: collections.Counter())
     for r in ok:
         seen = set()
@@ -73,14 +74,14 @@ def summarise(name: str) -> str:
             if (base, "any") not in seen:
                 sig[base][r["ecosystem"]] += 1
                 seen.add((base, "any"))
-            if where and (base, "it") not in seen:
-                sig[base]["install"] += 1
-                seen.add((base, "it"))
+            if where and (base, where) not in seen:
+                sig[base][where] += 1
+                seen.add((base, where))
     n_eco = collections.Counter(r["ecosystem"] for r in ok)
     for base in sorted(sig, key=lambda b: -(sig[b]["npm"] + sig[b]["pypi"])):
         c = sig[base]
         mark = " (decisive)" if base in DECISIVE else ""
-        out.append(f"| `{base}`{mark} | {c['npm']} / {n_eco['npm']} | {c['pypi']} / {n_eco['pypi']} | {c['install']} |")
+        out.append(f"| `{base}`{mark} | {c['npm']} / {n_eco['npm']} | {c['pypi']} / {n_eco['pypi']} | {c['install']} | {c['strong']} |")
 
     none = [r for r in ok if not r["signals"]]
     out += ["", "## Coverage and cost", "",
@@ -100,8 +101,12 @@ def summarise(name: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def load(name: str) -> list[dict]:
-    return [json.loads(ln) for ln in open(HERE / "results" / f"{name}-static.jsonl", encoding="utf-8")]
+ENGINE = "static-v2"
+
+
+def load(name: str, engine: str | None = None) -> list[dict]:
+    path = HERE / "results" / f"{name}-{engine or ENGINE}.jsonl"
+    return [json.loads(ln) for ln in open(path, encoding="utf-8")]
 
 
 def summarise_benign(recall_set: str = "dev") -> str:
@@ -152,7 +157,7 @@ def summarise_benign(recall_set: str = "dev") -> str:
     if mal and new:
         out += ["", f"## Precision at realistic malware rates (recall from the {recall_set} set)", "",
                 "Share of flagged new releases that are really malicious, if this fraction of new releases is malware.", "",
-                "| Malware rate | static-v1 block | static-v1 caution or block | hook-only |", "|---|---|---|---|"]
+                f"| Malware rate | {ENGINE} block | {ENGINE} caution or block | hook-only |", "|---|---|---|---|"]
         def prec(m: list[dict], b: list[dict], test, base: float) -> str:
             """Point estimate, then a cautious one: recall at its lower bound, FPR at its upper bound."""
             tp, fp = sum(map(test, m)), sum(map(test, b))
@@ -165,7 +170,7 @@ def summarise_benign(recall_set: str = "dev") -> str:
             out.append(f"| {100 * base:g}% | {' | '.join(prec(mal, new, t, base) for t in tests)} |")
         out += ["", "**At the malware rate measured in this window.** The relabel check found these shares of the drawn "
                 "new releases to be known malware:", "",
-                "| Ecosystem | Measured malware rate | static-v1 block | static-v1 caution or block | hook-only |",
+                f"| Ecosystem | Measured malware rate | {ENGINE} block | {ENGINE} caution or block | hook-only |",
                 "|---|---|---|---|---|"]
         for eco in ("npm", "pypi"):
             o = meta["outcomes"].get(eco, {})
@@ -190,9 +195,11 @@ def summarise_benign(recall_set: str = "dev") -> str:
 
 
 def main() -> int:
+    global ENGINE
     name = sys.argv[1] if len(sys.argv) > 1 else "dev"
+    ENGINE = sys.argv[2] if len(sys.argv) > 2 else ENGINE
     text = summarise_benign() if name == "benign" else summarise(name)
-    (HERE / "results" / f"{name}-summary.md").write_text(text, encoding="utf-8", newline="\n")
+    (HERE / "results" / f"{name}-{ENGINE}-summary.md").write_text(text, encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")  # the Windows console default can't print ≥ or –
     print(text)
     return 0
