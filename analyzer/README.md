@@ -42,13 +42,19 @@ postinstall script that does is a credential stealer. So every finding records w
 | `raw_ip_url` | a URL with a bare IP address | 0 / 20 |
 | `network_at_install`, `shell_at_install` | network calls or shell commands | – / 20, 10 |
 | `archive_anomaly` | traversal paths, links, special files, unreadable archive | 15 |
+| `recon_at_install` | install-time code that contacts the network or runs commands **and** reads the machine's identity (host name, user name, network interfaces) or uses a bare-IP URL | – / **45** |
+| `self_publish` | the package's own code runs `npm publish` or `twine upload` (registry spam); tests and `scripts/`, `tools/`, `ci/` folders excluded | 40 / 40 |
 
-**Verdict (`static-v2`):** weights add up to at most 100. Bold weights are decisive.
+**Verdict (`static-v3`):** weights add up to at most 100. Bold weights are decisive.
 
 - `block` (score at least 85) requires a decisive pattern **in install-time code** (credential
   access, an exfiltration endpoint, decode-and-run, an environment dump, or obfuscated
-  JavaScript), **or a strong pattern anywhere**: decode-and-run, or an exfiltration endpoint other
+  JavaScript, or network or shell use together with an identity read or a bare IP), **or a
+  strong pattern anywhere**: decode-and-run, or an exfiltration endpoint other
   than the Telegram bot API, in a file that is not a test.
+- Registry spam (`self_publish`) reaches `caution` but never `block`: it pollutes the registry
+  but doesn't attack the person installing it. Platform and architecture checks don't count as
+  identity reads, so binary downloaders such as esbuild stay at `caution`.
 - Credential paths, environment dumps and bare-IP URLs outside install-time code score nothing:
   on the benchmark they were far more common in legitimate new packages than in malware.
 - Everything else is capped at 69 (`caution` from 30, `safe` below), because these patterns
@@ -94,7 +100,14 @@ is now mostly the install-hook rule, and code that runs on import without contac
 exfiltration host is still missed. The benign rate is optimistic because two exceptions were
 chosen on that set. On the held-out test set (891 later samples, run once), `static-v2` blocks 25.4% and flags
 67.0%, short of the [protocol](../bench/README.md)'s targets of 50% and 80%; PyPI malware that
-ships as a wheel and runs on import is the largest gap ([test notes](../bench/results/test-notes.md)). The unit tests use only inert synthetic
+ships as a wheel and runs on import is the largest gap ([test notes](../bench/results/test-notes.md)). 
+
+**`static-v3` (current).** Designed afterwards on dev and benign only, so its recall is a dev
+figure until a new held-out set exists. On dev it blocks 37.2% and flags 88.2%; leaving out the
+195 registry-spam samples it now labels, it blocks 46.0% and flags 85.4%. On the benign set it
+still blocks only the same 1 release and flags 1.5% ([v3 notes](../bench/results/v3-notes.md)).
+
+The unit tests use only inert synthetic
 samples. Real samples stay encrypted at rest, are read only by this code path, and are never
 committed.
 

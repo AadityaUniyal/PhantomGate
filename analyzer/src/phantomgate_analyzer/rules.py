@@ -90,6 +90,20 @@ OBFUSCATED_EXEC = re.compile(
 ENV_HARVEST = re.compile(
     r"""(\bdict\(\s*os\.environ\s*\)|\bos\.environ\.copy\(\)|json\.dumps\(\s*(dict\()?\s*os\.environ|JSON\.stringify\(\s*process\.env\s*\))""")
 
+# Publishing packages from inside a package's own code: self-replicating registry spam. Release
+# scripts in package.json are excluded (they never run for the people who install the package).
+SELF_PUBLISH = re.compile(r"""(\b(npm|pnpm)\s+publish\b|\byarn\s+(npm\s+)?publish\b|\btwine\s+upload\b)""")
+SELF_PUBLISH_FILES = (".js", ".cjs", ".mjs", ".ts", ".py", ".sh")
+# Maintainers' release tooling ships inside many sdists; it runs only if install-time code calls it.
+TOOLING_PATH = re.compile(r"""(^|/)(scripts|tools|ci|\.github)/""")
+
+# Who and where the installing machine is. Platform and architecture checks are left out on
+# purpose: binary downloaders such as esbuild use them to pick a build.
+IDENTITY = re.compile(
+    r"""(\bos\.(hostname|userInfo|networkInterfaces)\s*\(|\bsocket\.gethostname\s*\(|\bgetpass\.getuser\s*\("""
+    r"""|\bos\.getlogin\s*\(|\bplatform\.node\s*\(|\bpwd\.getpwuid\b|\bwhoami\b"""
+    r"""|\bprocess\.env\.(USER|USERNAME|LOGNAME|COMPUTERNAME)\b|\bos\.environ(\.get\(|\[)\s*['"](USER|USERNAME|LOGNAME|COMPUTERNAME)['"])""")
+
 # Literal keywords each pattern needs. Python's re has no literal-prefix skip for patterns that
 # start with alternatives, so on large files (awscli ships 119 MB of JSON) a plain substring
 # check first is ~50x faster. Lower-case needles are matched against the lower-cased text.
@@ -104,6 +118,9 @@ NEEDLES: dict[str, tuple[tuple[str, ...], bool]] = {   # pattern name -> (needle
     "NETWORK": (("urllib", "requests.", "http", "socket", "urlopen", "fetch(", "axios", "curl", "wget",
                  "invoke-webrequest", "net.connect", "dns.resolve"), True),
     "SHELL": (("subprocess", "os.", "child_process", "execsync", "spawn", "exec(", "powershell"), True),
+    "SELF_PUBLISH": (("publish", "twine"), True),
+    "IDENTITY": (("hostname", "userinfo", "networkinterfaces", "getuser", "getlogin", "platform.node", "getpwuid",
+                  "whoami", "user", "logname", "computername"), True),
 }
 
 
@@ -201,6 +218,11 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
         out.append(Finding("install_hook", "No wheel for this release, so pip runs setup.py during installation.",
                            "setup.py", 0, "", True))
 
+    recon = {"active": None, "identity": None, "ip": None}   # install-time evidence across files
+    for hook, cmd in ctx.hooks.items():                        # inline hook commands count too
+        for key, rx in (("active", NETWORK), ("identity", IDENTITY), ("ip", RAW_IP_URL)):
+            if recon[key] is None and rx.search(cmd):
+                recon[key] = ("package.json", 0, f"{hook}: {cmd}"[:160])
     for m, text in iter_text(listing):
         it = m.path in ctx.install_files
         if not it and m.path.endswith(".json") and posixpath.basename(m.path) != "package.json" \
@@ -253,6 +275,15 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
         first(ENV_HARVEST, "env_harvest", "Collects every environment variable (tokens and keys usually live there).")
         first(NETWORK, "network_at_install", "Makes network requests from install-time code.", only_install=True)
         first(SHELL, "shell_at_install", "Runs shell commands from install-time code.", only_install=True)
+        if m.path.endswith(SELF_PUBLISH_FILES) and (it or not (is_test_file(m.path) or TOOLING_PATH.search(m.path))):
+            first(SELF_PUBLISH, "self_publish", "The package's own code publishes packages to a registry, "
+                                                "as self-replicating registry spam does.", skip_comments=True)
+        if it:
+            for key, rx in (("active", NETWORK), ("active", SHELL), ("identity", IDENTITY), ("ip", RAW_IP_URL)):
+                if recon[key] is None and may_match(PATTERN_NAMES[id(rx)], text, lower):
+                    hit = rx.search(text)
+                    if hit:
+                        recon[key] = (m.path, *snippet(text, hit.start()))
 
         blob = LONG_BLOB.search(text) if (it or may_match("OBFUSCATED_EXEC", text, lower)) else None
         if blob and (it or OBFUSCATED_EXEC.search(text)):
@@ -262,6 +293,11 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
         if it and "_0x" in text and len(OBFUSCATOR_IDS.findall(text)) >= 30:
             out.append(Finding("obfuscated_js", "Install-time code is machine-obfuscated (_0x… identifiers).",
                                m.path, 0, "", True))
+
+    if recon["active"] and (recon["identity"] or recon["ip"]):
+        path, ln, ev = recon["identity"] or recon["ip"]
+        out.append(Finding("recon_at_install", "Install-time code contacts the network or runs commands and also "
+                           "collects who the machine belongs to or talks to a bare IP address.", path, ln, ev, True))
 
     for a in listing.anomalies:
         out.append(Finding("archive_anomaly", "The archive contains an entry a normal package does not need.",
@@ -276,6 +312,11 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
 #   - an install hook alone reaches caution (30): the best single signal measured;
 #   - credential paths, environment dumps and bare-IP URLs weigh nothing outside install-time
 #     code, where legitimate packages use them 15-45 times as often as malware does.
+# static-v3 (bench/results/v3-notes.md):
+#   - self_publish reaches caution: registry spam, which never attacks the installer, so it is
+#     never decisive;
+#   - network or shell use in install-time code is decisive when the same install-time code also
+#     collects the machine's identity or talks to a bare IP (recon_at_install).
 WEIGHTS = {
     "install_hook": (30, 30),
     "pth_exec": (30, 30),
@@ -289,9 +330,12 @@ WEIGHTS = {
     "network_at_install": (0, 20),
     "shell_at_install": (0, 10),
     "archive_anomaly": (15, 15),
+    "self_publish": (40, 40),
+    "recon_at_install": (0, 45),
 }
 # Install-time code that does any of these is treated as malicious.
-DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js"}
+DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js",
+            "recon_at_install"}
 # These are decisive anywhere outside test files (Finding.strong), because import-time malware is
 # the main miss of static-v1 and they rarely appear in legitimate code: exfiltration hosts other
 # than Telegram's bot API, and executing decoded data.
