@@ -13,7 +13,7 @@ import zipfile
 from unittest import mock
 
 from phantomgate_analyzer import archive, cli
-from phantomgate_analyzer.analyze import analyse, to_payload
+from phantomgate_analyzer.analyze import analyse, analyse_archives, to_payload
 from phantomgate_analyzer.archive import ArchiveError, read
 from phantomgate_analyzer.fetch import Artifact, FetchError, download
 from phantomgate_analyzer.rules import context_for, scan, score
@@ -218,6 +218,39 @@ class Pipeline(unittest.TestCase):
     def test_missing_release(self):
         with self.assertRaises(FetchError):
             analyse("pypi", "zz-none", "1.0", get=lambda u, l: None)
+
+
+class Offline(unittest.TestCase):
+    """analyse_archives: the benchmark's path for releases a registry no longer serves."""
+
+    def test_npm_hooks_come_from_the_tarball(self):
+        data = npm_pkg({"postinstall": "node scripts/setup.js"}, {"scripts/setup.js": STEALER_JS})
+        rep = analyse_archives("npm", "zz-test", "1.0.0", [("zz-test-1.0.0.tgz", data)])
+        self.assertEqual((rep.level, rep.has_install_hooks), ("block", True))
+        self.assertEqual(rep.artifacts[0]["sha256"], hashlib.sha256(data).hexdigest())
+
+    def test_same_verdict_as_the_online_path(self):
+        files = {"scripts/setup.js": STEALER_JS}
+        online = analyse("npm", "zz-test", None, get=Pipeline.npm_setup(self, {"postinstall": "node scripts/setup.js"}, files))
+        offline = analyse_archives("npm", "zz-test", "1.0.0", [("x.tgz", npm_pkg({"postinstall": "node scripts/setup.js"}, files))])
+        self.assertEqual((online.level, online.score), (offline.level, offline.score))
+
+    def test_has_wheel_follows_the_archives_given(self):
+        sdist = tgz({"zz-1.0/setup.py": "from setuptools import setup\nsetup()\n"})
+        alone = analyse_archives("pypi", "zz", "1.0", [("zz-1.0.tar.gz", sdist)])
+        both = analyse_archives("pypi", "zz", "1.0", [("zz-1.0.tar.gz", sdist), ("zz-1.0-py3-none-any.whl", wheel({"zz/__init__.py": ""}))])
+        self.assertIn("install_hook", {f.signal for f in alone.findings})
+        self.assertNotIn("install_hook", {f.signal for f in both.findings})
+
+    def test_unreadable_archive_is_a_finding_and_empty_input_fails(self):
+        rep = analyse_archives("npm", "zz", "1.0", [("x.tgz", b"not an archive")])
+        self.assertEqual(rep.findings[0].signal, "archive_anomaly")
+        with self.assertRaises(FetchError):
+            analyse_archives("npm", "zz", "1.0", [])
+
+    def test_password_is_harmless_on_plain_zips(self):
+        data = wheel({"zz/__init__.py": BENIGN_JS, "setup.cfg": ""})
+        self.assertEqual(sorted(read(data, "x.zip", b"infected").names), ["setup.cfg", "zz/__init__.py"])
 
 
 class Worker(unittest.TestCase):

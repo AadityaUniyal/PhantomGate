@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 
 from . import ENGINE_VERSION
@@ -34,26 +35,57 @@ def analyse(ecosystem: str, name: str, version: str | None = None, phantom: bool
     rel = resolve(ecosystem, name, version, get)
     if not rel.artifacts:
         raise FetchError("the release has no downloadable archive")
+    blobs = []
+    for a in rel.artifacts:
+        data, sha = download(a, get)
+        blobs.append((a.filename, a.kind, data, sha))
+    return _analyse_blobs(rel, blobs, phantom)
+
+
+def analyse_archives(ecosystem: str, name: str, version: str, files: list[tuple[str, bytes]],
+                     password: bytes | None = None, phantom: bool = False) -> Report:
+    """Analyse archives already in memory, for releases the registry no longer serves.
+
+    Used by the benchmark on known-malicious samples. Same rules and scoring as analyse(), with
+    two differences: npm install scripts come from the tarball's package.json (the registry
+    manifest is gone), and has_wheel reflects only the archives given. `password` opens
+    encrypted zips; nothing is extracted or written either way.
+    """
+    rel = Release(ecosystem, name, version, None,
+                  has_wheel=any(fn.lower().endswith(".whl") for fn, _ in files))
+    blobs = [(fn, _kind(ecosystem, fn), data, hashlib.sha256(data).hexdigest()) for fn, data in files]
+    if not blobs:
+        raise FetchError("no archive given")
+    return _analyse_blobs(rel, blobs, phantom, password)
+
+
+def _kind(ecosystem: str, filename: str) -> str:
+    if ecosystem == "npm":
+        return "npm"
+    return "wheel" if filename.lower().endswith(".whl") else "sdist"
+
+
+def _analyse_blobs(rel: Release, blobs: list[tuple[str, str, bytes, str]], phantom: bool,
+                   password: bytes | None = None) -> Report:
     rep = Report(rel)
     seen: set[tuple] = set()
     read_any = False
-    for a in rel.artifacts:
-        data, sha = download(a, get)
-        rep.artifacts.append({"filename": a.filename, "kind": a.kind, "sha256": sha, "bytes": len(data)})
+    for filename, kind, data, sha in blobs:
+        rep.artifacts.append({"filename": filename, "kind": kind, "sha256": sha, "bytes": len(data)})
         try:
-            listing = read(data, a.filename)
+            listing = read(data, filename, password)
         except ArchiveError as e:
-            rep.findings.append(Finding("archive_anomaly", "The archive could not be read safely.", a.filename, 0, str(e)))
+            rep.findings.append(Finding("archive_anomaly", "The archive could not be read safely.", filename, 0, str(e)))
             continue
         read_any = True
-        ctx = context_for(ecosystem, listing, has_wheel=rel.has_wheel)
+        ctx = context_for(rel.ecosystem, listing, has_wheel=rel.has_wheel)
         _merge_manifest_hooks(ctx, rel, set(listing.names))
         for f in scan(listing, ctx):
             key = (f.signal, f.file, f.install_time)
             if key not in seen:
                 seen.add(key)
-                if a.kind == "wheel" and f.file:
-                    f.file = f"{a.filename}:{f.file}"
+                if kind == "wheel" and f.file:
+                    f.file = f"{filename}:{f.file}"
                 rep.findings.append(f)
     if not read_any and not rep.findings:
         raise FetchError("no archive could be read")

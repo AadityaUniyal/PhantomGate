@@ -69,19 +69,22 @@ def _strip_root(paths: list[str]) -> str:
     return tops.pop() + "/" if len(tops) == 1 and all("/" in p for p in paths) else ""
 
 
-def read(data: bytes, filename: str) -> Listing:
+def read(data: bytes, filename: str, password: bytes | None = None) -> Listing:
+    """`password` opens an encrypted zip (malware samples are stored that way); still in memory."""
     lower = filename.lower()
     if lower.endswith((".whl", ".zip", ".egg")):
-        return _read_zip(data)
+        return _read_zip(data, password)
     if lower.endswith((".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tar")):
         return _read_tar(data)
     raise ArchiveError(f"unsupported archive type: {filename.rsplit('.', 1)[-1]}")
 
 
-def _read_zip(data: bytes) -> Listing:
+def _read_zip(data: bytes, password: bytes | None = None) -> Listing:
     listing = Listing()
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
+        if password:
+            zf.setpassword(password)
         infos = zf.infolist()
     except (zipfile.BadZipFile, OSError, ValueError) as e:
         raise ArchiveError(f"unreadable zip: {type(e).__name__}") from None
