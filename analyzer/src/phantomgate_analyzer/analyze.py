@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from . import ENGINE_VERSION
 from .archive import ArchiveError, read
 from .fetch import FetchError, Get, Release, download, http_get, resolve
-from .rules import Context, Finding, context_for, files_run_by, scan, score, weight
+from .rules import NPM_HOOKS, Context, Finding, context_for, files_run_by, scan, score, weight
 
 PHANTOM_MESSAGE = ("This name was invented by AI models and registered after PhantomGate recorded it, so whoever "
                    "registered it may be counting on developers who install what an AI suggests.")
@@ -43,20 +43,26 @@ def analyse(ecosystem: str, name: str, version: str | None = None, phantom: bool
 
 
 def analyse_archives(ecosystem: str, name: str, version: str, files: list[tuple[str, bytes]],
-                     password: bytes | None = None, phantom: bool = False) -> Report:
+                     password: bytes | None = None, root: str | None = None,
+                     has_wheel: bool | None = None, install_scripts: dict[str, str] | None = None,
+                     phantom: bool = False) -> Report:
     """Analyse archives already in memory, for releases the registry no longer serves.
 
-    Used by the benchmark on known-malicious samples. Same rules and scoring as analyse(), with
-    two differences: npm install scripts come from the tarball's package.json (the registry
-    manifest is gone), and has_wheel reflects only the archives given. `password` opens
-    encrypted zips; nothing is extracted or written either way.
+    Used by the benchmark on known-malicious samples, with the same rules and scoring as
+    analyse(). Pass what the registry said when it is known: `install_scripts` (npm's manifest
+    scripts; otherwise the tarball's package.json is used) and `has_wheel` (whether the PyPI
+    release shipped a wheel; otherwise inferred from the archives given). `password` opens
+    encrypted zips and `root` selects the package directory inside one; nothing is extracted
+    or written either way.
     """
-    rel = Release(ecosystem, name, version, None,
-                  has_wheel=any(fn.lower().endswith(".whl") for fn, _ in files))
+    if has_wheel is None:
+        has_wheel = any(fn.lower().endswith(".whl") for fn, _ in files)
+    rel = Release(ecosystem, name, version, None, has_wheel=has_wheel,
+                  install_scripts={k: v for k, v in (install_scripts or {}).items() if k in NPM_HOOKS and isinstance(v, str)})
     blobs = [(fn, _kind(ecosystem, fn), data, hashlib.sha256(data).hexdigest()) for fn, data in files]
     if not blobs:
         raise FetchError("no archive given")
-    return _analyse_blobs(rel, blobs, phantom, password)
+    return _analyse_blobs(rel, blobs, phantom, password, root)
 
 
 def _kind(ecosystem: str, filename: str) -> str:
@@ -66,14 +72,14 @@ def _kind(ecosystem: str, filename: str) -> str:
 
 
 def _analyse_blobs(rel: Release, blobs: list[tuple[str, str, bytes, str]], phantom: bool,
-                   password: bytes | None = None) -> Report:
+                   password: bytes | None = None, root: str | None = None) -> Report:
     rep = Report(rel)
     seen: set[tuple] = set()
     read_any = False
     for filename, kind, data, sha in blobs:
         rep.artifacts.append({"filename": filename, "kind": kind, "sha256": sha, "bytes": len(data)})
         try:
-            listing = read(data, filename, password)
+            listing = read(data, filename, password, root)
         except ArchiveError as e:
             rep.findings.append(Finding("archive_anomaly", "The archive could not be read safely.", filename, 0, str(e)))
             continue

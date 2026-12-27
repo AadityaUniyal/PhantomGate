@@ -248,6 +248,25 @@ class Offline(unittest.TestCase):
         with self.assertRaises(FetchError):
             analyse_archives("npm", "zz", "1.0", [])
 
+    def test_root_selects_the_package_inside_wrapper_directories(self):
+        sample = wheel({"tmp/t1/zz/package/package.json": json.dumps({"name": "zz", "scripts": {"postinstall": "node s.js"}}),
+                        "tmp/t1/zz/package/s.js": STEALER_JS,
+                        "tmp/t1/zz/package_info-zz-1.0.0.json": "{}"})
+        listing = read(sample, "s.zip", root="tmp/t1/zz/package/")
+        self.assertEqual(sorted(listing.names), ["package.json", "s.js"])
+        rep = analyse_archives("npm", "zz", "1.0.0", [("s.zip", sample)], root="tmp/t1/zz/package/")
+        self.assertEqual(rep.level, "block")
+
+    def test_registry_facts_override_what_the_archive_suggests(self):
+        pkg = npm_pkg(None, {"s.js": STEALER_JS})
+        plain = analyse_archives("npm", "zz", "1.0.0", [("x.tgz", pkg)])
+        told = analyse_archives("npm", "zz", "1.0.0", [("x.tgz", pkg)], install_scripts={"postinstall": "node s.js", "test": "x"})
+        self.assertNotEqual(plain.level, "block")
+        self.assertEqual(told.level, "block")
+        sdist = tgz({"zz-1.0/setup.py": "from setuptools import setup\nsetup()\n"})
+        rep = analyse_archives("pypi", "zz", "1.0", [("zz-1.0.tar.gz", sdist)], has_wheel=True)
+        self.assertNotIn("install_hook", {f.signal for f in rep.findings})
+
     def test_password_is_harmless_on_plain_zips(self):
         data = wheel({"zz/__init__.py": BENIGN_JS, "setup.cfg": ""})
         self.assertEqual(sorted(read(data, "x.zip", b"infected").names), ["setup.cfg", "zz/__init__.py"])

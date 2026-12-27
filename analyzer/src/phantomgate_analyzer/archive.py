@@ -69,17 +69,21 @@ def _strip_root(paths: list[str]) -> str:
     return tops.pop() + "/" if len(tops) == 1 and all("/" in p for p in paths) else ""
 
 
-def read(data: bytes, filename: str, password: bytes | None = None) -> Listing:
-    """`password` opens an encrypted zip (malware samples are stored that way); still in memory."""
+def read(data: bytes, filename: str, password: bytes | None = None, root: str | None = None) -> Listing:
+    """`password` opens an encrypted zip (malware samples are stored that way); still in memory.
+
+    `root` names the package's directory inside the archive ("a/b/package/"): only members under
+    it are read, with the prefix removed. Without it, a single wrapping directory is stripped.
+    """
     lower = filename.lower()
     if lower.endswith((".whl", ".zip", ".egg")):
-        return _read_zip(data, password)
+        return _read_zip(data, password, root)
     if lower.endswith((".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".tar")):
         return _read_tar(data)
     raise ArchiveError(f"unsupported archive type: {filename.rsplit('.', 1)[-1]}")
 
 
-def _read_zip(data: bytes, password: bytes | None = None) -> Listing:
+def _read_zip(data: bytes, password: bytes | None = None, given_root: str | None = None) -> Listing:
     listing = Listing()
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
@@ -93,7 +97,9 @@ def _read_zip(data: bytes, password: bytes | None = None) -> Listing:
     if sum(i.file_size for i in infos) > MAX_TOTAL_SIZE:
         raise ArchiveError("declared uncompressed size exceeds the limit")
     files = [i for i in infos if not i.is_dir()]
-    root = _strip_root([i.filename for i in files])
+    if given_root is not None:
+        files = [i for i in files if i.filename.startswith(given_root)]
+    root = given_root if given_root is not None else _strip_root([i.filename for i in files])
     for i in files:
         path = _clean(i.filename, listing)
         if (i.external_attr >> 16) & 0o170000 == 0o120000:
