@@ -35,6 +35,7 @@ class Finding:
     line: int = 0
     evidence: str = ""
     install_time: bool = False
+    strong: bool = False      # decisive even outside install-time code (see STRONG_ANYWHERE)
 
     def as_dict(self) -> dict:
         return {k: v for k, v in vars(self).items() if v not in ("", 0, False) or k == "signal"}
@@ -64,6 +65,14 @@ EXFIL_HOSTS = re.compile(
     r"""|ngrok(-free)?\.(io|app)|webhook\.site|requestbin\.(net|com)|pipedream\.net|interact\.sh"""
     r"""|oast\.(fun|me|pro|live|site|online)|burpcollaborator\.net|canarytokens\.(com|org))(?![\w-])""", re.I)
 RAW_IP_URL = re.compile(r"""https?://(\d{1,3}\.){3}\d{1,3}(:\d+)?""")
+# Telegram's bot API is a normal messaging API for libraries; only install-time use is decisive.
+CHAT_API = re.compile(r"""api\.telegram\.org/bot""", re.I)
+TEST_PATH = re.compile(r"""(^|/)(tests?|__tests__|spec|testing)/|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[cm]?[jt]sx?$""")
+
+
+def is_test_file(path: str) -> bool:
+    """Test files hold attack strings on purpose (scanner tests) and do not run on import."""
+    return bool(TEST_PATH.search(path))
 
 NETWORK = re.compile(
     r"""(\burllib\.request|\brequests\.(get|post)|\bhttp\.client|\bsocket\.socket|\burlopen\(|\bfetch\(|\bhttps?\.(get|request)\("""
@@ -207,25 +216,38 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
                 break
 
         def first(rx: re.Pattern, signal: str, message: str, only_install: bool = False,
-                  skip_comments: bool = False) -> None:
+                  skip_comments: bool = False, strong_unless=None) -> None:
+            """Record the first match. With `strong_unless`, a match outside install-time code is
+            strong (decisive anywhere) unless that predicate holds for it or the file is a test;
+            a strong match is preferred over an earlier weak one."""
             if only_install and not it:
                 return
             if not may_match(PATTERN_NAMES[id(rx)], text, lower):
                 return
+            weak = None
             for match in rx.finditer(text):
                 # A link in a comment cannot be contacted. Comment lines are skipped only outside
                 # install-time code, so a comment-shaped line can never hide a decisive finding there.
                 if skip_comments and not it and on_comment_line(m.path, text, match.start()):
                     continue
-                ln, ev = snippet(text, match.start())
+                strong = (strong_unless is not None and not it and not is_test_file(m.path)
+                          and not strong_unless(match.group(0)))
+                if strong or it or strong_unless is None:
+                    ln, ev = snippet(text, match.start())
+                    out.append(Finding(signal, message, m.path, ln, ev, it, strong))
+                    return
+                weak = weak or match
+            if weak is not None:
+                ln, ev = snippet(text, weak.start())
                 out.append(Finding(signal, message, m.path, ln, ev, it))
-                return
 
-        first(OBFUSCATED_EXEC, "obfuscated_exec", "Executes code that is decoded or decompressed at run time.")
+        first(OBFUSCATED_EXEC, "obfuscated_exec", "Executes code that is decoded or decompressed at run time.",
+              strong_unless=lambda _: False)
         first(CREDENTIAL_PATHS, "credential_access", "Refers to a credential or browser-profile location.",
               skip_comments=True)
         first(EXFIL_HOSTS, "exfil_endpoint", "Contacts a service often used to receive stolen data "
-                                             "(webhook, paste or tunnelling site).", skip_comments=True)
+                                             "(webhook, paste or tunnelling site).", skip_comments=True,
+              strong_unless=lambda hit: bool(CHAT_API.search(hit)))
         first(RAW_IP_URL, "raw_ip_url", "Contains a URL with a bare IP address instead of a host name.",
               skip_comments=True)
         first(ENV_HARVEST, "env_harvest", "Collects every environment variable (tokens and keys usually live there).")
@@ -249,23 +271,31 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
 
 # --- scoring --------------------------------------------------------------------------
 
-# (weight anywhere, weight in install-time code)
+# (weight anywhere, weight in install-time code). static-v2 changes, measured on the benchmark's
+# dev and benign sets (bench/results/benign-notes.md):
+#   - an install hook alone reaches caution (30): the best single signal measured;
+#   - credential paths, environment dumps and bare-IP URLs weigh nothing outside install-time
+#     code, where legitimate packages use them 15-45 times as often as malware does.
 WEIGHTS = {
-    "install_hook": (15, 15),
+    "install_hook": (30, 30),
     "pth_exec": (30, 30),
     "obfuscated_exec": (25, 45),
     "encoded_blob": (10, 20),
     "obfuscated_js": (25, 30),
-    "credential_access": (5, 40),
+    "credential_access": (0, 40),
     "exfil_endpoint": (20, 45),
-    "raw_ip_url": (5, 20),
-    "env_harvest": (10, 35),
+    "raw_ip_url": (0, 20),
+    "env_harvest": (0, 35),
     "network_at_install": (0, 20),
     "shell_at_install": (0, 10),
     "archive_anomaly": (15, 15),
 }
 # Install-time code that does any of these is treated as malicious.
 DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js"}
+# These are decisive anywhere outside test files (Finding.strong), because import-time malware is
+# the main miss of static-v1 and they rarely appear in legitimate code: exfiltration hosts other
+# than Telegram's bot API, and executing decoded data.
+STRONG_ANYWHERE = {"exfil_endpoint", "obfuscated_exec"}
 
 SAFE_BELOW, BLOCK_AT = 30, 70
 
@@ -276,13 +306,16 @@ def weight(f: Finding) -> int:
 
 
 def score(findings: list[Finding]) -> tuple[str, float, list[dict]]:
-    """Level, score and reasons. `block` needs decisive evidence in install-time code;
-    everything else is capped below the block threshold, because static patterns alone also
-    match some legitimate packages."""
+    """Level, score and reasons. `block` needs decisive evidence: a decisive pattern in
+    install-time code, or a strong one anywhere. Everything else is capped below the block
+    threshold, because static patterns alone also match some legitimate packages."""
     per_signal: dict[tuple[str, bool], Finding] = {}
     for f in findings:
-        per_signal.setdefault((f.signal, f.install_time), f)  # count each pattern once per place
-    decisive = any(f.install_time and f.signal in DECISIVE for f in per_signal.values())
+        key = (f.signal, f.install_time)
+        if key not in per_signal or (f.strong and not per_signal[key].strong):
+            per_signal[key] = f  # count each pattern once per place, preferring strong evidence
+    decisive = any((f.install_time and f.signal in DECISIVE) or (f.strong and f.signal in STRONG_ANYWHERE)
+                   for f in per_signal.values())
     total = min(100, sum(weight(f) for f in per_signal.values()))
     if decisive:
         total = max(total, 85)

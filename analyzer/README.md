@@ -31,22 +31,26 @@ postinstall script that does is a credential stealer. So every finding records w
 
 | Signal | Pattern | Weight anywhere / install-time |
 |---|---|---|
-| `install_hook` | an install script exists, or a setup.py runs because there is no wheel | 15 / 15 |
+| `install_hook` | an install script exists, or a setup.py runs because there is no wheel | 30 / 30 |
 | `pth_exec` | a `.pth` file with an `import` line | 30 / 30 |
-| `obfuscated_exec` | `exec`/`eval` of decoded or decompressed data | 25 / **45** |
+| `obfuscated_exec` | `exec`/`eval` of decoded or decompressed data (always strong) | **25** / **45** |
 | `encoded_blob` | a 400+ character base64/hex string next to decode-and-run code | 10 / 20 |
 | `obfuscated_js` | machine-obfuscated JavaScript (`_0x…` identifiers) | – / 30 |
-| `credential_access` | SSH keys, cloud credentials, `.npmrc`/`.pypirc`, browser profile stores | 5 / **40** |
-| `exfil_endpoint` | Discord/Telegram webhooks, paste sites, tunnels, interaction-capture hosts | 20 / **45** |
-| `env_harvest` | dumping all environment variables | 10 / **35** |
-| `raw_ip_url` | a URL with a bare IP address | 5 / 20 |
+| `credential_access` | SSH keys, cloud credentials, `.npmrc`/`.pypirc`, browser profile stores | 0 / **40** |
+| `exfil_endpoint` | Discord webhooks, Telegram bots, paste sites, tunnels, interaction-capture hosts (strong unless only the Telegram bot API) | **20** / **45** |
+| `env_harvest` | dumping all environment variables | 0 / **35** |
+| `raw_ip_url` | a URL with a bare IP address | 0 / 20 |
 | `network_at_install`, `shell_at_install` | network calls or shell commands | – / 20, 10 |
 | `archive_anomaly` | traversal paths, links, special files, unreadable archive | 15 |
 
-**Verdict (`static-v1`):** weights add up to at most 100.
+**Verdict (`static-v2`):** weights add up to at most 100. Bold weights are decisive.
 
-- `block` (score at least 85) requires a *decisive* pattern **in install-time code**: credential
-  access, an exfiltration endpoint, decode-and-run, an environment dump, or obfuscated JavaScript.
+- `block` (score at least 85) requires a decisive pattern **in install-time code** (credential
+  access, an exfiltration endpoint, decode-and-run, an environment dump, or obfuscated
+  JavaScript), **or a strong pattern anywhere**: decode-and-run, or an exfiltration endpoint other
+  than the Telegram bot API, in a file that is not a test.
+- Credential paths, environment dumps and bare-IP URLs outside install-time code score nothing:
+  on the benchmark they were far more common in legitimate new packages than in malware.
 - Everything else is capped at 69 (`caution` from 30, `safe` below), because these patterns
   alone also appear in legitimate packages.
 - A registered phantom name never drops below `caution` 69, even with clean code: the name is
@@ -66,7 +70,8 @@ clients, and packages that ship `.pth` files.
 
 Re-run on 22 Dec 2026 against the then-latest versions, after the comment fix below. The four
 `caution` results describe real install-time behaviour, so they are accurate, but they would be
-noise if every install were gated on them. The 40 results are stored as reference reports, so
+noise if every install were gated on them. With `static-v2`, an install script alone reaches `caution`, so bcrypt, puppeteer,
+sqlite3 and core-js join them; still none is blocked. The 40 results are stored as reference reports, so
 the web app's package pages show what the analyzer read for these packages.
 
 The runs found three pattern bugs, all fixed and covered by tests:
@@ -81,11 +86,14 @@ The runs found three pattern bugs, all fixed and covered by tests:
 It also found that awscli took 289 s because it ships about 70 MB of JSON API models. Large data
 JSON is now skipped (code that loads it is still scanned), which brought it to 36 s.
 
-**Detection: first dev-set run.** On 1,024 known-malicious samples from Datadog's dataset,
-37.0% reach `caution` and 15.4% reach `block` ([summary](../bench/results/dev-summary.md),
-[notes](../bench/results/dev-notes.md)). The main gap is code that runs on import, which
-`static-v1` gives no weight. The held-out test set waits until the rules are revised and frozen,
-as the [benchmark protocol](../bench/README.md) requires. The unit tests use only inert synthetic
+**Detection and false positives (`static-v2`).** On 1,024 known-malicious samples from
+Datadog's dataset (the benchmark's dev set), 27.4% reach `block` and 69.2% reach `caution` or
+`block` (`static-v1`: 15.4% and 37.0%). On 985 packages first published in September 2026,
+1 reaches `block` and 1.4% reach `caution` ([v2 notes](../bench/results/v2-notes.md)). `caution`
+is now mostly the install-hook rule, and code that runs on import without contacting a known
+exfiltration host is still missed. The benign rate is optimistic because two exceptions were
+chosen on that set. The held-out test set is next, run once with the frozen `static-v2`, as
+the [benchmark protocol](../bench/README.md) requires. The unit tests use only inert synthetic
 samples. Real samples stay encrypted at rest, are read only by this code path, and are never
 committed.
 
