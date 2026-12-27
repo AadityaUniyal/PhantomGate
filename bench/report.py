@@ -1,7 +1,7 @@
 """Summarise a benchmark run: recall with 95% Wilson intervals, the baseline, signals, coverage.
 
-    python bench/report.py dev [engine]     # reads results/dev-<engine>.jsonl, writes results/dev-<engine>-summary.md
-    python bench/report.py benign [engine]  # false positives, and precision using the same engine's dev recall
+    python bench/report.py dev      # reads results/dev.jsonl, writes results/dev-summary.md
+    python bench/report.py benign   # false positives, and precision using the dev-set recall
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ def summarise(name: str) -> str:
 
     out += ["", "## Signals", "",
             "Samples in which each signal fired anywhere, in install-time code, and as a strong match "
-            "outside install-time code (decisive since static-v2).", "",
+            "outside install-time code (decisive anywhere).", "",
             "| Signal | npm | PyPI | install-time | strong elsewhere |", "|---|---|---|---|---|"]
     sig = collections.defaultdict(lambda: collections.Counter())
     for r in ok:
@@ -101,12 +101,8 @@ def summarise(name: str) -> str:
     return "\n".join(out) + "\n"
 
 
-ENGINE = "static-v3"
-
-
-def load(name: str, engine: str | None = None) -> list[dict]:
-    path = HERE / "results" / f"{name}-{engine or ENGINE}.jsonl"
-    return [json.loads(ln) for ln in open(path, encoding="utf-8")]
+def load(name: str) -> list[dict]:
+    return [json.loads(ln) for ln in open(HERE / "results" / f"{name}.jsonl", encoding="utf-8")]
 
 
 def summarise_benign(recall_set: str = "dev") -> str:
@@ -157,7 +153,7 @@ def summarise_benign(recall_set: str = "dev") -> str:
     if mal and new:
         out += ["", f"## Precision at realistic malware rates (recall from the {recall_set} set)", "",
                 "Share of flagged new releases that are really malicious, if this fraction of new releases is malware.", "",
-                f"| Malware rate | {ENGINE} block | {ENGINE} caution or block | hook-only |", "|---|---|---|---|"]
+                "| Malware rate | block | caution or block | hook-only |", "|---|---|---|---|"]
         def prec(m: list[dict], b: list[dict], test, base: float) -> str:
             """Point estimate, then a cautious one: recall at its lower bound, FPR at its upper bound."""
             tp, fp = sum(map(test, m)), sum(map(test, b))
@@ -170,7 +166,7 @@ def summarise_benign(recall_set: str = "dev") -> str:
             out.append(f"| {100 * base:g}% | {' | '.join(prec(mal, new, t, base) for t in tests)} |")
         out += ["", "**At the malware rate measured in this window.** The relabel check found these shares of the drawn "
                 "new releases to be known malware:", "",
-                f"| Ecosystem | Measured malware rate | {ENGINE} block | {ENGINE} caution or block | hook-only |",
+                "| Ecosystem | Measured malware rate | block | caution or block | hook-only |",
                 "|---|---|---|---|---|"]
         for eco in ("npm", "pypi"):
             o = meta["outcomes"].get(eco, {})
@@ -195,11 +191,9 @@ def summarise_benign(recall_set: str = "dev") -> str:
 
 
 def main() -> int:
-    global ENGINE
     name = sys.argv[1] if len(sys.argv) > 1 else "dev"
-    ENGINE = sys.argv[2] if len(sys.argv) > 2 else ENGINE
     text = summarise_benign() if name == "benign" else summarise(name)
-    (HERE / "results" / f"{name}-{ENGINE}-summary.md").write_text(text, encoding="utf-8", newline="\n")
+    (HERE / "results" / f"{name}-summary.md").write_text(text, encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")  # the Windows console default can't print ≥ or –
     print(text)
     return 0

@@ -5,7 +5,7 @@
 
 Samples are read from the dataset's git objects straight into memory (`git cat-file`): they stay
 encrypted zips on disk, are decrypted only in memory by the analyzer, and are never extracted,
-installed, imported or run. Writes bench/results/<set>-<engine>.jsonl: one line per sample with
+installed, imported or run. Writes bench/results/<set>.jsonl: one line per sample with
 the verdict, the signals that fired and where the registry facts came from, but no code.
 """
 
@@ -154,7 +154,7 @@ def main() -> int:
     args = ap.parse_args()
     rows = [json.loads(ln) for ln in open(HERE / "sets" / f"{args.set}.jsonl", encoding="utf-8")][: args.limit]
     (HERE / "results").mkdir(exist_ok=True)
-    out_path = HERE / "results" / f"{args.set}-{ENGINE_VERSION}.jsonl"
+    out_path = HERE / "results" / f"{args.set}.jsonl"
     done = 0
     with ProcessPoolExecutor(args.workers) as pool, open(out_path, "w", encoding="utf-8", newline="\n") as out:
         jobs = pool.map(analyse_live, rows) if args.set == "benign" else \

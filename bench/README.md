@@ -1,6 +1,6 @@
 # Detection benchmark: protocol
 
-How well does the static analyzer (`static-v1`, `static-v2`, `static-v3`) catch real malicious packages, and how often does
+How well does the static analyzer catch real malicious packages, and how often does
 it flag legitimate new ones? This file fixes the method **before** any sample is run, so the
 results can't be tuned to look good afterwards. Changes after the first test run are listed under
 *Deviations* with the reason.
@@ -66,12 +66,12 @@ window closes, re-check each release:
 
 | System | What it is | Notes |
 |---|---|---|
-| **static-v1**, **v2**, **v3** | This analyzer, offline mode (below) | The system under test; v2 is the version run on the test set (Deviation 6), v3 came after it (Deviation 7) |
+| **Static analyzer** | This analyzer, offline mode (below) | The system under test. The rules used for the test run are frozen at commit `8a15b04` (Deviation 6); later changes are in Deviation 7 |
 | **Hook-only** | Positive whenever an install hook or `.pth` exists | Shows what the rules add over "it runs code at install" |
 | **GuardDog** | Datadog's open-source scanner (Apache-2.0), pinned version, local-archive scan | **Biased in its favour:** Datadog says most dataset samples were found by GuardDog rules. Report its recall but don't claim a win over it on this data. Compare on the benign sets and on misses instead. |
 | Existence check | "Does the name exist on the registry?" | Not run. Its recall on registered malware is 0 by construction, which is the motivation for the project. |
 
-The CLI's metadata engine (`metadata-v2`) is left out because it needs live registry metadata,
+The CLI's metadata engine is left out because it needs live registry metadata,
 which no longer exists for deleted releases.
 
 ## Offline mode
@@ -113,11 +113,11 @@ The project's claim holds on the **test set** if both are true:
 
 If not, the write-up says so and names the rules or limits responsible. A miss is a result.
 
-**Result (one test run, `static-v2`, 27 Dec 2026): the claim does not hold.** recall@block is
+**Result (one test run, 27 Dec 2026): the claim does not hold.** recall@block is
 25.4% (22.6–28.3) and recall@caution 67.0% (63.8–70.0), both below target; FPR@block is 0.1%
 (1 of 985, upper bound 0.6%), within target but optimistic (Deviation 6). The responsible limit is
 code that runs on import, which install-time rules can't see; it is larger on later PyPI malware,
-which ships more wheels. See the [test notes](results/test-notes.md).
+which ships more wheels. See [RESULTS.md](RESULTS.md).
 
 ## Failure analysis
 
@@ -152,9 +152,9 @@ bench/
   make_sets.py     draws sets/dev.jsonl and sets/test.jsonl from the dataset's file list
   make_benign.py   draws sets/benign.jsonl from new packages in a past window, with the relabel check
   sets/            one sample per line (name, version, category, date, git blob id) + meta.json
-  run.py           the analyzer and the hook-only baseline -> results/<set>-<engine>.jsonl
-  report.py        recall with intervals, signals, coverage -> results/<set>-<engine>-summary.md
-  probe.py         counts for candidate signals before they become rules (dev and benign only)
+  run.py           the analyzer and the hook-only baseline -> results/<set>.jsonl
+  report.py        recall with intervals, signals, coverage -> results/<set>-summary.md
+  RESULTS.md       what the runs found
   results/         committed per-sample verdicts and summaries, no code
 ```
 
@@ -193,15 +193,12 @@ All of these were made before any test-set run, because the data forced them.
    at its latest change only, so npm packages created in the window but updated after it are
    under-sampled. Malicious records were checked through OSV's batch API, which includes the
    OSSF data, plus Datadog's manifest.
-6. **Rules revised on dev and benign (`static-v2`, frozen on 27 Dec 2026).** The changes came
-   from the dev misses and from comparing signals between dev and the benign set (see
-   [v2 notes](results/v2-notes.md)). Because the benign set was looked at while choosing them,
-   its false-positive rate for `static-v2` is optimistic. An unbiased rate needs a fresh benign
-   window drawn after the freeze. The test set has still not been run, so its recall stays
-   unbiased.
-7. **`static-v3` after the test run (27 Dec 2026).** The test set is spent, so v3 was designed on
-   dev and benign only (with `probe.py`, see [v3 notes](results/v3-notes.md)) and has no
-   unbiased recall yet. Quoting one needs a new held-out set: malware discovered after
-   27 Dec 2026, drawn once it exists. An unbiased false-positive rate likewise needs a benign
-   window nobody has looked at.
+6. **Rules revised on dev and benign before the test run** (frozen at commit `8a15b04`). The
+   changes came from the dev misses and from comparing signals between dev and the benign set.
+   Because the benign set was looked at while choosing them, its false-positive rate is
+   optimistic. The test set had not been run, so its recall stays unbiased.
+7. **Rules revised again after the test run** (`static-2026.12.27`). The test set is spent, so
+   these changes were made on dev and benign only, and they have no unbiased recall yet. Quoting
+   one needs a new held-out set (malware discovered after 27 Dec 2026), and an unbiased
+   false-positive rate needs a benign window nobody has looked at.
 8. **Not built yet:** the GuardDog run (needs Docker).
