@@ -113,6 +113,12 @@ The project's claim holds on the **test set** if both are true:
 
 If not, the write-up says so and names the rules or limits responsible. A miss is a result.
 
+**Result (one test run, `static-v2`, 27 Dec 2026): the claim does not hold.** recall@block is
+25.4% (22.6–28.3) and recall@caution 67.0% (63.8–70.0), both below target; FPR@block is 0.1%
+(1 of 985, upper bound 0.6%), within target but optimistic (Deviation 6). The responsible limit is
+code that runs on import, which install-time rules can't see; it is larger on later PyPI malware,
+which ships more wheels. See the [test notes](results/test-notes.md).
+
 ## Failure analysis
 
 For every missed test-set sample in a random 50, record one primary reason:

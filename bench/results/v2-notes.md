@@ -51,6 +51,6 @@ false positive here because the set's label says benign.
 
 ## Next
 
-1. Run the held-out test set once with the frozen `static-v2`.
+1. ~~Run the held-out test set once with the frozen `static-v2`.~~ Done: see the [test notes](test-notes.md).
 2. Draw a second benign window (after 27 Dec 2026) for an unbiased false-positive rate.
 3. GuardDog comparison (needs Docker).
