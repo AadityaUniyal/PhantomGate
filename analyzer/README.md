@@ -84,7 +84,7 @@ JSON is now skipped (code that loads it is still scanned), which brought it to 3
 **Detection: not measured on real malware yet.** The tests use inert synthetic samples
 (credential-stealing postinstall script, base64 `exec` in `setup.py`, `.pth` environment dump),
 which show the rules work as designed but say nothing about recall. Real recall needs a labelled
-set of known-malicious releases (the benchmark milestone). Those samples must stay encrypted at
+set of known-malicious releases: see the [benchmark protocol](../bench/README.md). Those samples must stay encrypted at
 rest, be read only by this code path, and never be committed.
 
 ## Usage
