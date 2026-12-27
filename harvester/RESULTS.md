@@ -108,5 +108,5 @@ Three small (3–4B) quantised local models, 60 prompts, 3 samples per prompt. T
 ### Next
 
 - Raise samples to 10 per prompt on the 32 prompts that produced phantoms, to separate repeatable names from one-offs.
-- Unscoped npm names are only probed for the separator-free spelling; npm's full similarity rule is not fully documented, so an exact npm check would first need a reliable description of it. Registration rules are otherwise done: scope, standard-library and similarity checks run in the harvester (exact PyPI rule with `--pypi-index`) and in the CLI verdict (`metadata-v2`, separator probe only).
+- Unscoped npm names are only probed for the separator-free spelling; npm's full similarity rule is not fully documented, so an exact npm check would first need a reliable description of it. Registration rules are otherwise done: scope, standard-library and similarity checks run in the harvester (exact PyPI rule with `--pypi-index`) and in the CLI verdict (separator probe only).
 - Add a larger or hosted model to test whether the qwen-vs-others gap and the npm-vs-PyPI gap hold beyond 4B models.

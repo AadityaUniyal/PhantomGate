@@ -45,7 +45,7 @@ postinstall script that does is a credential stealer. So every finding records w
 | `recon_at_install` | install-time code that contacts the network or runs commands **and** reads the machine's identity (host name, user name, network interfaces) or uses a bare-IP URL | – / **45** |
 | `self_publish` | the package's own code runs `npm publish` or `twine upload` (registry spam); tests and `scripts/`, `tools/`, `ci/` folders excluded | 40 / 40 |
 
-**Verdict (`static-v3`):** weights add up to at most 100. Bold weights are decisive.
+**Verdict:** weights add up to at most 100. Bold weights are decisive.
 
 - `block` (score at least 85) requires a decisive pattern **in install-time code** (credential
   access, an exfiltration endpoint, decode-and-run, an environment dump, or obfuscated
@@ -64,52 +64,33 @@ postinstall script that does is a credential stealer. So every finding records w
 
 ## Measured so far
 
-**False positives: 40 popular legitimate packages** (20 npm, 20 PyPI, latest versions on
-18 Dec 2026). Several were picked because they are hard cases: binary downloaders, SSH/AWS
-clients, and packages that ship `.pth` files.
+Full results and method: [bench/RESULTS.md](../bench/RESULTS.md).
 
-| Result | Count | Packages |
+| | Blocked | Flagged (`caution` or `block`) |
 |---|---|---|
-| `block` | **0 / 40** | – (95% Wilson upper bound: 8.8%) |
-| `caution` | 4 | esbuild (install script downloads a binary and spawns a process), coverage, setuptools and pywin32 (`.pth` startup hooks) |
-| `safe` | 36 | react, lodash, express, chalk, commander, axios, typescript, webpack, sharp, bcrypt, node-gyp, puppeteer, husky, electron, sqlite3, dotenv, ws, jsonwebtoken, core-js, requests, django, flask, boto3, paramiko, cryptography, pyyaml, pytest, keyring, virtualenv, urllib3, click, pydantic, sqlalchemy, httpx, rich, awscli |
+| 891 held-out malicious packages, run once (rules at commit `8a15b04`) | 25.4% | 67.0% |
+| 1,024 malicious packages, development set (current rules) | 37.2% | 88.2% |
+| 988 new packages from September 2026 (current rules) | 1 | 1.5% |
+| 40 popular packages (current rules) | 0 | 8 |
 
-Re-run on 22 Dec 2026 against the then-latest versions, after the comment fix below. The four
-`caution` results describe real install-time behaviour, so they are accurate, but they would be
-noise if every install were gated on them. With `static-v2`, an install script alone reaches `caution`, so bcrypt, puppeteer,
-sqlite3 and core-js join them; still none is blocked. The 40 results are stored as reference reports, so
-the web app's package pages show what the analyzer read for these packages.
+The 8 popular packages flagged all do real work at install: bcrypt, sqlite3, puppeteer, core-js
+and esbuild run install scripts, and coverage, setuptools and pywin32 ship `.pth` startup hooks.
+The development-set figures are optimistic because the rules were tuned on them; a new held-out
+set will confirm or correct them.
 
-The runs found three pattern bugs, all fixed and covered by tests:
+Running the analyzer on real packages also found three pattern bugs, all fixed and covered by tests:
 
 - `requestbin` matched inside `apiRequestBinary` (typescript).
 - `interact.sh` matched inside `interact.ShowInteractiveWindow` (pywin32).
-- A pastebin link inside a code comment counted as an exfiltration endpoint (core-js, which
-  was `caution` 35 in the first run). Credential paths, exfiltration hosts and bare-IP URLs now
-  skip comment-only lines, but only outside install-time code: there, a comment-shaped line can
-  sit inside a multi-line string, so nothing is skipped.
+- A pastebin link inside a code comment counted as an exfiltration endpoint (core-js).
+  Credential paths, exfiltration hosts and bare-IP URLs now skip comment-only lines, but only
+  outside install-time code: there, a comment-shaped line can sit inside a multi-line string.
 
-It also found that awscli took 289 s because it ships about 70 MB of JSON API models. Large data
-JSON is now skipped (code that loads it is still scanned), which brought it to 36 s.
+awscli took 289 s because it ships about 70 MB of JSON API models. Large data JSON is now skipped
+(code that loads it is still scanned), which brought it to 36 s.
 
-**Detection and false positives (`static-v2`).** On 1,024 known-malicious samples from
-Datadog's dataset (the benchmark's dev set), 27.4% reach `block` and 69.2% reach `caution` or
-`block` (`static-v1`: 15.4% and 37.0%). On 985 packages first published in September 2026,
-1 reaches `block` and 1.4% reach `caution` ([v2 notes](../bench/results/v2-notes.md)). `caution`
-is now mostly the install-hook rule, and code that runs on import without contacting a known
-exfiltration host is still missed. The benign rate is optimistic because two exceptions were
-chosen on that set. On the held-out test set (891 later samples, run once), `static-v2` blocks 25.4% and flags
-67.0%, short of the [protocol](../bench/README.md)'s targets of 50% and 80%; PyPI malware that
-ships as a wheel and runs on import is the largest gap ([test notes](../bench/results/test-notes.md)). 
-
-**`static-v3` (current).** Designed afterwards on dev and benign only, so its recall is a dev
-figure until a new held-out set exists. On dev it blocks 37.2% and flags 88.2%; leaving out the
-195 registry-spam samples it now labels, it blocks 46.0% and flags 85.4%. On the benign set it
-still blocks only the same 1 release and flags 1.5% ([v3 notes](../bench/results/v3-notes.md)).
-
-The unit tests use only inert synthetic
-samples. Real samples stay encrypted at rest, are read only by this code path, and are never
-committed.
+The unit tests use only inert synthetic samples. Real malware samples stay encrypted at rest,
+are read only in memory, and are never committed.
 
 ## Usage
 

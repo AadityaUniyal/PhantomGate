@@ -28,8 +28,9 @@ Asking "does it exist?" stops working the moment the attack succeeds, because by
 |---|---|---|
 | **1. Predict** | [`harvester/`](harvester) | Runs 60 real coding prompts through local models and records the package names they invent |
 | **2. Watch** | [`supabase/functions/watch`](supabase/functions/watch) | Every 30 minutes, checks whether anyone has registered one of those names on PyPI or npm |
-| **3. Analyse** | [`analyzer/`](analyzer) | Reads a new release as bytes, never installing or running it, and scores its install-time code |
+| **3. Analyse** | [`analyzer/`](analyzer) | Reads a new release as bytes, never installing or running it, and scores what its code would do |
 | **4. Enforce** | [`cli/`](cli) · [`action.yml`](action.yml) · [`web/`](web) | Checks names and manifests before install: in the terminal, in pull requests and in the browser |
+| **5. Measure** | [`bench/`](bench) | Tests the analyzer on real malware samples and on new legitimate packages |
 
 ## The app
 
@@ -85,10 +86,12 @@ Inputs such as `paths`, `fail-on` and `new-only` are listed in [`action.yml`](ac
 
 ## Results so far
 
-- **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([RESULTS.md](harvester/RESULTS.md)).
-- **1 block** on 988 random packages first published in September 2026 (an offensive-security toolkit), none on 40 popular hard cases, and 1.5% `caution`. In that same window, 2.8% of new npm packages turned out to be known malware.
-- **Detection is still the weak point:** on 891 held-out known-malicious samples (the [benchmark](bench/README.md)'s test set, run once), `static-v2` blocked 25% and flagged 67%, short of the 50% and 80% set as targets in advance ([test notes](bench/results/test-notes.md)).
-- **The current rules (`static-v3`)** add install-time reconnaissance and registry-spam signals. On the dev set they block 37% and flag 88%; without the spam samples, 46% and 85%. These are dev figures, not held-out ones: a new held-out set is needed to confirm them ([v3 notes](bench/results/v3-notes.md)).
+- **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([harvester results](harvester/RESULTS.md)).
+- **Few false alarms:** of 988 random packages first published in September 2026, the analyzer blocks 1 (an offensive-security toolkit) and flags 1.5%. None of 40 popular packages is blocked. In that same window, 2.8% of new npm packages turned out to be known malware.
+- **Detection is the weak point:** on 891 held-out malicious packages, run once, it blocked 25% and flagged 67%, short of the 50% and 80% set as targets in advance. Most misses run their code on import or when a function is called, not at install.
+- **Since then** the rules also catch install-time reconnaissance (a beacon that sends the host or user name) and self-publishing registry spam. On the development set they block 37% and flag 88%. That figure needs a new held-out set before it counts.
+
+Method and full numbers: [bench/RESULTS.md](bench/RESULTS.md).
 
 ## Built with
 

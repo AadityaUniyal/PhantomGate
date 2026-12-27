@@ -65,8 +65,8 @@ export default async function PackagesPage() {
       </div>
 
       <p className="mt-6 max-w-prose text-[13px] leading-5 text-muted">
-        Verdicts come from the <code className="font-mono">static-v1</code> rules: a package is blocked only for a decisive
-        pattern in code that runs at install, and everything else is capped at caution.{" "}
+        Verdicts come from the static analyzer: a package is blocked only for decisive evidence, such as a credential
+        stealer or a reconnaissance beacon in code that runs at install, and everything else is capped at caution.{" "}
         <a className="link" href={`${REPO_URL}/tree/main/analyzer#what-it-looks-for`}>
           What it looks for
         </a>{" "}

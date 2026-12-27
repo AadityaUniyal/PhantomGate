@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 const RESULTS_URL = `${REPO_URL}/blob/main/harvester/RESULTS.md`;
-const ANALYZER_URL = `${REPO_URL}/blob/main/analyzer/README.md`;
+const BENCH_URL = `${REPO_URL}/blob/main/bench/RESULTS.md`;
 
 // harvester/RESULTS.md, 17–18 Dec 2026. Fixed study figures, not live data.
 const ALL = { mentions: 874, missing: 86, rate: "9.8%", ci: "8.0–12.0%", python: "6.6%", node: "13.0%", names: 75 };
@@ -21,7 +21,8 @@ const ALL = { mentions: 874, missing: 86, rate: "9.8%", ci: "8.0–12.0%", pytho
 const QUESTIONS = [
   { q: "How often do models invent packages?", a: "9.8% of package mentions, across three small local models." },
   { q: "Can an attacker use those names?", a: "At most 60 of 75. Registry rules protect the other 15." },
-  { q: "Does the analyzer cry wolf?", a: "0 of 40 popular packages blocked; 5 marked caution." },
+  { q: "Does the analyzer cry wolf?", a: "1 of 988 new packages blocked, none of 40 popular ones." },
+  { q: "Does it catch real malware?", a: "It blocked 25% of 891 held-out malicious packages. Not enough yet." },
 ];
 
 function registeredAnswer(registered: number | undefined): string {
@@ -148,25 +149,27 @@ export default async function ResearchPage() {
         </p>
       </Section>
 
-      <Section id="analyzer" title="Does the analyzer flag good packages?">
+      <Section id="analyzer" title="How good is the analyzer?">
         <div className="grid gap-6 md:grid-cols-[1fr_1.4fr]">
           <div className="grid grid-cols-3 gap-3 text-center">
-            <Count value="0" label="block" tone="text-block" />
-            <Count value="4" label="caution" tone="text-caution" />
-            <Count value="36" label="safe" tone="text-safe" />
+            <Count value="0.1%" label="good blocked" tone="text-block" />
+            <Count value="1.5%" label="good flagged" tone="text-caution" />
+            <Count value="25%" label="malware blocked" tone="text-safe" />
           </div>
           <div className="text-[14px] leading-[22px] text-muted">
             <p>
-              We ran the static analyzer on 40 popular packages (20 npm, 20 PyPI), including hard cases such as binary
-              downloaders and SSH clients. None was blocked (95% upper bound 8.8%). The four cautions — esbuild, coverage,
-              setuptools and pywin32 — describe real install-time behaviour. A fifth, core-js, came from a link inside a code
-              comment; comment lines no longer count outside install-time code.
+              <strong className="text-text">Good packages.</strong> On 988 random packages first published in September
+              2026, the analyzer blocked one (an offensive-security toolkit) and flagged 1.5%. Of 40 popular packages,
+              including binary downloaders and SSH clients, none was blocked and 8 were flagged for real install-time
+              behaviour.
             </p>
             <p className="mt-3">
-              <strong className="text-text">Not measured yet: detection of real malware.</strong> The tests use inert synthetic
-              samples, which show the rules fire but say nothing about recall.{" "}
-              <a className="link" href={ANALYZER_URL}>
-                Analyzer details
+              <strong className="text-text">Real malware.</strong> On 891 held-out malicious packages from Datadog&rsquo;s
+              public dataset, run once, it blocked 25% and flagged 67%, short of the 50% and 80% we set in advance. Most
+              misses run their code on import or only when a function is called. The rules have since improved on the
+              development set (37% blocked), but that figure needs a new held-out set before it can be trusted.{" "}
+              <a className="link" href={BENCH_URL}>
+                Benchmark results
               </a>
             </p>
           </div>
@@ -196,7 +199,7 @@ export default async function ResearchPage() {
           <li>60 prompts and 3 samples each: too few to tell repeatable names from one-offs. 11.8% of (prompt, name) pairs recurred.</li>
           <li>gemma3 hit the token limit in 172 of 180 responses, so some of its later install lines were lost.</li>
           <li>&ldquo;Does not exist&rdquo; was true when checked on 17 Dec 2026; the watcher keeps that current.</li>
-          <li>No measured detection rate for malware yet. That needs a labelled set of real malicious releases.</li>
+          <li>Malware detection is measured on one public dataset. Samples its authors found with their own scanner may be easier to catch than malware nobody has reported.</li>
         </ul>
         <p className="mt-6 max-w-3xl text-[15px] leading-6 text-muted">
           <strong className="text-text">Why the names stay private.</strong> Every invented name that is still unregistered is a
