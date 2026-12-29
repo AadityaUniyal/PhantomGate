@@ -226,6 +226,7 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
                 recon[key] = ("package.json", 0, f"{hook}: {cmd}"[:160])
     for m, text in iter_text(listing):
         it = m.path in ctx.install_files
+        data_json = m.path.endswith(".json") and posixpath.basename(m.path) != "package.json"
         if not it and m.path.endswith(".json") and posixpath.basename(m.path) != "package.json" \
                 and m.size > MAX_DATA_JSON:
             continue  # large data files (API models, fixtures) cannot run; the code loading them is scanned
@@ -253,8 +254,8 @@ def scan(listing: Listing, ctx: Context) -> list[Finding]:
                 # install-time code, so a comment-shaped line can never hide a decisive finding there.
                 if skip_comments and not it and on_comment_line(m.path, text, match.start()):
                     continue
-                strong = (strong_unless is not None and not it and not is_test_file(m.path)
-                          and not strong_unless(match.group(0)))
+                strong = (strong_unless is not None and not it and not data_json
+                          and not is_test_file(m.path) and not strong_unless(match.group(0)))
                 if strong or it or strong_unless is None:
                     ln, ev = snippet(text, match.start())
                     out.append(Finding(signal, message, m.path, ln, ev, it, strong))
@@ -335,9 +336,10 @@ WEIGHTS = {
 # Install-time code that does any of these is treated as malicious.
 DECISIVE = {"credential_access", "exfil_endpoint", "obfuscated_exec", "env_harvest", "obfuscated_js",
             "recon_at_install"}
-# These are decisive anywhere outside test files (Finding.strong), because much malware runs on
-# import rather than at install, and they rarely appear in legitimate code: exfiltration hosts other
-# than Telegram's bot API, and executing decoded data.
+# These are decisive anywhere outside test files and JSON data files (Finding.strong), because much
+# malware runs on import rather than at install, and they rarely appear in legitimate code:
+# exfiltration hosts other than Telegram's bot API, and executing decoded data. A JSON file cannot
+# run, and security tools list these hosts in their deny-lists.
 STRONG_ANYWHERE = {"exfil_endpoint", "obfuscated_exec"}
 
 SAFE_BELOW, BLOCK_AT = 30, 70

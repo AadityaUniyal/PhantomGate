@@ -200,6 +200,17 @@ class Rules(unittest.TestCase):
         found = findings_for("pypi", tgz({"zz-1.0/zz/__init__.py": hidden}), "zz-1.0.tar.gz", has_wheel=True)
         self.assertIn("obfuscated_exec", {x.signal for x in found})
 
+    def test_deny_list_in_json_is_not_decisive(self):
+        policy = '{"deny_hosts": ["*.ngrok.io", "pastebin.com"]}\n'
+        found = findings_for("pypi", tgz({"zz-1.0/zz/policy.json": policy, "zz-1.0/zz/__init__.py": ""}),
+                             "zz-1.0.tar.gz", has_wheel=True)
+        self.assertIn(("exfil_endpoint", False), {(x.signal, x.strong) for x in found})
+        self.assertNotEqual(score(found)[0], "block")
+        # The same host in code still is.
+        code = 'import urllib.request\nurllib.request.urlopen("https://x.ngrok.io/c")\n'
+        found = findings_for("pypi", tgz({"zz-1.0/zz/__init__.py": code}), "zz-1.0.tar.gz", has_wheel=True)
+        self.assertEqual(score(found)[0], "block")
+
     def test_pth_import_is_install_time(self):
         f = findings_for("pypi", wheel({"zz_hook.pth": "import os; os.system('true')\n", "zz/__init__.py": ""}), "x.whl")
         self.assertIn(("pth_exec", True), {(x.signal, x.install_time) for x in f})
