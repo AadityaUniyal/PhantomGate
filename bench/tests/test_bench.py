@@ -1,0 +1,76 @@
+"""Tests for the benchmark helpers. Synthetic data only: no dataset sample is read."""
+
+import io
+import json
+import os
+import sys
+import unittest
+import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import report  # noqa: E402
+import run  # noqa: E402
+
+
+def zip_of(files: dict[str, str]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for path, body in files.items():
+            zf.writestr(path, body)
+    return buf.getvalue()
+
+
+class Intervals(unittest.TestCase):
+    def test_zero_of_forty_matches_the_published_bound(self):
+        lo, hi = report.wilson(0, 40)
+        self.assertEqual(lo, 0.0)
+        self.assertAlmostEqual(hi, 0.0876, places=3)  # the "8.8%" quoted for the 40 popular packages
+
+    def test_bounds_stay_inside_zero_and_one(self):
+        for k, n in ((0, 1), (1, 1), (5, 10), (891, 891)):
+            lo, hi = report.wilson(k, n)
+            self.assertTrue(0.0 <= lo <= k / n <= hi <= 1.0, (k, n, lo, hi))
+
+    def test_empty_group(self):
+        self.assertEqual(report.wilson(0, 0), (0.0, 0.0))
+        self.assertEqual(report.pct(0, 0), "–")
+
+    def test_pct_format(self):
+        self.assertEqual(report.pct(226, 891), "25.4% (22.6–28.3)")
+
+
+class SampleLayout(unittest.TestCase):
+    def test_npm_scope_written_with_two_at_signs(self):
+        self.assertEqual(run.registry_name("npm", "@scope@name"), "@scope/name")
+        self.assertEqual(run.registry_name("npm", "plain"), "plain")
+        self.assertEqual(run.registry_name("pypi", "a@b"), "a@b")
+
+    def test_shallowest_path(self):
+        self.assertEqual(run.shallowest(["a/b/c/", "a/b/", "z/"]), "z/")
+        self.assertIsNone(run.shallowest([]))
+
+    def test_npm_root_and_registry_scripts(self):
+        info = {"versions": {"1.0.0": {"scripts": {"postinstall": "node x.js"}}}}
+        data = zip_of({"tmp/r4nd/zz/package/package.json": "{}", "tmp/r4nd/zz/package/x.js": "",
+                       "tmp/r4nd/zz/package_info-zz.json": json.dumps(info)})
+        facts = run.prepare({"ecosystem": "npm", "version": "1.0.0"}, data)
+        self.assertEqual(facts["root"], "tmp/r4nd/zz/package/")
+        self.assertEqual(facts["install_scripts"], {"postinstall": "node x.js"})
+        self.assertEqual((facts["layout"], facts["facts"]), ("npm", "registry"))
+
+    def test_pypi_sdist_and_wheel_facts(self):
+        info = {"releases": {"1.0": [{"packagetype": "sdist"}, {"packagetype": "bdist_wheel"}]}}
+        data = zip_of({"zz-1.0/setup.py": "", "zz-1.0/PKG-INFO": "", "package_info-zz.json": json.dumps(info)})
+        facts = run.prepare({"ecosystem": "pypi", "version": "1.0"}, data)
+        self.assertEqual((facts["root"], facts["layout"]), ("zz-1.0/", "sdist"))
+        self.assertIs(facts["has_wheel"], True)
+
+    def test_wheel_layout(self):
+        data = zip_of({"x/zz/__init__.py": "", "x/zz-1.0.dist-info/WHEEL": ""})
+        facts = run.prepare({"ecosystem": "pypi", "version": "1.0"}, data)
+        self.assertEqual((facts["root"], facts["layout"], facts["has_wheel"]), ("x/", "wheel", True))
+
+
+if __name__ == "__main__":
+    unittest.main()
