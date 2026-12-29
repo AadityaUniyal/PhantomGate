@@ -4,11 +4,14 @@ import io
 import json
 import os
 import sys
+import http.client
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import make_benign  # noqa: E402
 import report  # noqa: E402
 import run  # noqa: E402
 
@@ -71,6 +74,30 @@ class SampleLayout(unittest.TestCase):
         facts = run.prepare({"ecosystem": "pypi", "version": "1.0"}, data)
         self.assertEqual((facts["root"], facts["layout"], facts["has_wheel"]), ("x/", "wheel", True))
 
+
+
+class Retries(unittest.TestCase):
+    def test_rpc_call_survives_dropped_responses(self):
+        calls = []
+
+        class Flaky:
+            def changelog_last_serial(self):
+                calls.append(1)
+                if len(calls) < 3:
+                    raise http.client.IncompleteRead(b"", 10)
+                return 42
+
+        with mock.patch.object(make_benign.time, "sleep"):
+            self.assertEqual(make_benign.rpc_call(Flaky(), "changelog_last_serial"), 42)
+        self.assertEqual(len(calls), 3)
+
+    def test_rpc_call_gives_up(self):
+        class Down:
+            def changelog_last_serial(self):
+                raise OSError("down")
+
+        with mock.patch.object(make_benign.time, "sleep"), self.assertRaises(RuntimeError):
+            make_benign.rpc_call(Down(), "changelog_last_serial", tries=2)
 
 if __name__ == "__main__":
     unittest.main()
