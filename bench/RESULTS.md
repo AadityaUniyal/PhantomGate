@@ -59,9 +59,10 @@ frozen and never used to tune them, so this is the false-positive rate to quote
 - The relabel check found 1.2% of the drawn new npm packages and 1.0% of the PyPI ones to be
   known malware, kept out of the set.
 - The flagged rate is lower than September's 1.5%; the two windows' intervals just overlap.
-- **Fixed since:** `static-2026.12.29` no longer reads `re.compile` as decode-and-run, which clears
-  the first of the two. No development or benign result with that signal changed otherwise. The
-  figures above stay as measured: October is no longer unseen for this fix.
+- **Fixed since:** `static-2026.12.29` no longer reads `re.compile` as decode-and-run, and a host
+  named only in a JSON data file no longer blocks on its own. That clears both. All 134
+  development samples blocked by these signals stay blocked. The figures above stay as measured:
+  October is no longer unseen for these fixes, so the next benign window is the check.
 
 ## What the misses are
 
