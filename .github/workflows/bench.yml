@@ -1,0 +1,24 @@
+name: bench
+
+on:
+  push:
+    paths: ["bench/**", "analyzer/src/**", ".github/workflows/bench.yml"]
+  pull_request:
+    paths: ["bench/**", "analyzer/src/**", ".github/workflows/bench.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m compileall -q .
+      - run: python -m unittest discover -s tests -v
