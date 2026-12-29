@@ -8,6 +8,8 @@
 
 [![CLI](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/cli.yml/badge.svg)](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/cli.yml)
 [![Web](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/web.yml/badge.svg)](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/web.yml)
+[![Analyzer](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/analyzer.yml/badge.svg?event=push)](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/analyzer.yml)
+[![Bench](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/bench.yml/badge.svg)](https://github.com/AadityaUniyal/PhantomGate/actions/workflows/bench.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f5c400)](LICENSE)
 
 [**Live app**](https://phantomgate.vercel.app) · [Docs](https://phantomgate.vercel.app/docs) · [Research](https://phantomgate.vercel.app/research)
