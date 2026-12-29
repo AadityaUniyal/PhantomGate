@@ -166,6 +166,9 @@ git clone --filter=blob:none --no-checkout https://github.com/DataDog/malicious-
 python bench/make_sets.py <dir>
 python bench/run.py dev <dir> && python bench/report.py dev
 python bench/make_benign.py <dir> && python bench/run.py benign && python bench/report.py benign
+# a later window, as a separate set (it must have closed more than 60 days before the draw)
+python bench/make_benign.py <dir> --start 2026-10-01 --end 2026-10-29 --name benign-oct
+python bench/run.py benign-oct && python bench/report.py benign-oct
 ```
 
 ## Deviations
