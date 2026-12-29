@@ -152,14 +152,14 @@ export default async function ResearchPage() {
       <Section id="analyzer" title="How good is the analyzer?">
         <div className="grid gap-6 md:grid-cols-[1fr_1.4fr]">
           <div className="grid grid-cols-3 gap-3 text-center">
-            <Count value="0.1%" label="good blocked" tone="text-block" />
-            <Count value="1.5%" label="good flagged" tone="text-caution" />
+            <Count value="0.2%" label="good blocked" tone="text-block" />
+            <Count value="0.4%" label="good flagged" tone="text-caution" />
             <Count value="25%" label="malware blocked" tone="text-safe" />
           </div>
           <div className="text-[14px] leading-[22px] text-muted">
             <p>
-              <strong className="text-text">Good packages.</strong> On 988 random packages first published in September
-              2026, the analyzer blocked one (an offensive-security toolkit) and flagged 1.5%. Of 40 popular packages,
+              <strong className="text-text">Good packages.</strong> On 986 random packages first published in October
+              2026, a month the rules were never tuned on, the analyzer blocked 2 and flagged 4. Of 40 popular packages,
               including binary downloaders and SSH clients, none was blocked and 8 were flagged for real install-time
               behaviour.
             </p>
