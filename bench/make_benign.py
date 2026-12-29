@@ -75,6 +75,16 @@ def get_json(url: str, data: bytes | None = None, tries: int = 4):
     raise RuntimeError(f"giving up on {url}")
 
 
+def rpc_call(rpc: xmlrpc.client.ServerProxy, method: str, *args, tries: int = 5):
+    """An XML-RPC call with the same retry policy as get_json: PyPI drops long responses now and then."""
+    for attempt in range(tries):
+        try:
+            return getattr(rpc, method)(*args)
+        except (http.client.HTTPException, OSError, xmlrpc.client.ProtocolError):
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"giving up on PyPI {method}{args}")
+
+
 def ts(when: dt.datetime) -> int:
     return int(when.timestamp())
 
@@ -83,11 +93,11 @@ def ts(when: dt.datetime) -> int:
 
 def pypi_candidates(rng: random.Random) -> list[dict]:
     rpc = xmlrpc.client.ServerProxy("https://pypi.org/pypi")
-    lo, hi = 0, rpc.changelog_last_serial()
+    lo, hi = 0, rpc_call(rpc, "changelog_last_serial")
     start = ts(WINDOW_START)
     while hi - lo > 50_000:            # binary search for a serial just before the window
         mid = (lo + hi) // 2
-        page = rpc.changelog_since_serial(mid)
+        page = rpc_call(rpc, "changelog_since_serial", mid)
         if page and page[0][2] < start:
             lo = mid
         else:
@@ -97,7 +107,7 @@ def pypi_candidates(rng: random.Random) -> list[dict]:
     first_release: dict[str, str] = {}
     serial = lo
     while True:
-        page = rpc.changelog_since_serial(serial)
+        page = rpc_call(rpc, "changelog_since_serial", serial)
         if not page:
             break
         for name, version, when, action, ser in page:
