@@ -2,6 +2,7 @@
 
     python bench/report.py dev      # reads results/dev.jsonl, writes results/dev-summary.md
     python bench/report.py benign   # false positives, and precision using the dev-set recall
+    python bench/report.py benign-oct   # the same for any other benign set
 """
 
 from __future__ import annotations
@@ -105,9 +106,9 @@ def load(name: str) -> list[dict]:
     return [json.loads(ln) for ln in open(HERE / "results" / f"{name}.jsonl", encoding="utf-8")]
 
 
-def summarise_benign(recall_set: str = "dev") -> str:
-    rows = load("benign")
-    meta = json.loads((HERE / "sets" / "benign-meta.json").read_text(encoding="utf-8"))
+def summarise_benign(name: str = "benign", recall_set: str = "dev") -> str:
+    rows = load(name)
+    meta = json.loads((HERE / "sets" / f"{name}-meta.json").read_text(encoding="utf-8"))
     ok = [r for r in rows if r["level"] != "error"]
     out = ["# Benchmark results: benign set", "",
            f"Engine `{ok[0]['engine'] if ok else '?'}` · new packages first published "
@@ -192,7 +193,7 @@ def summarise_benign(recall_set: str = "dev") -> str:
 
 def main() -> int:
     name = sys.argv[1] if len(sys.argv) > 1 else "dev"
-    text = summarise_benign() if name == "benign" else summarise(name)
+    text = summarise_benign(name) if name.startswith("benign") else summarise(name)
     (HERE / "results" / f"{name}-summary.md").write_text(text, encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")  # the Windows console default can't print ≥ or –
     print(text)

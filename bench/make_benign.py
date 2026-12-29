@@ -1,10 +1,11 @@
 """Draw the benign set: random packages first published in a fixed past window.
 
-    python bench/make_benign.py <path-to-dataset-clone>
+    python bench/make_benign.py <path-to-dataset-clone>                     # the September set
+    python bench/make_benign.py <clone> --start 2026-10-01 --end 2026-10-29 --name benign-oct
 
 The analyzer's real input is new, obscure packages, so that is what the benign set samples:
-500 npm and 500 PyPI releases first published between WINDOW_START and WINDOW_END. The window
-closed more than 60 days before the draw, so the protocol's relabel check runs at once. Each
+500 npm and 500 PyPI releases first published in a window (start inclusive, end exclusive). The
+window must have closed more than 60 days before the draw, so the protocol's relabel check runs at once. Each
 candidate is kept as benign only if, today:
 
 - the same release is still on the registry (npm security placeholders count as removed);
@@ -26,6 +27,7 @@ are under-sampled.
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import http.client
 import json
@@ -221,15 +223,25 @@ def datadog_names(repo: str) -> set[tuple[str, str]]:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print(__doc__)
+    global WINDOW_START, WINDOW_END
+    ap = argparse.ArgumentParser(description="Draw a benign set from a past publication window.")
+    ap.add_argument("repo", help="Datadog dataset clone, for its malicious-package manifest")
+    ap.add_argument("--start", default=WINDOW_START.date().isoformat(), help="first day, inclusive")
+    ap.add_argument("--end", default=WINDOW_END.date().isoformat(), help="last day, exclusive")
+    ap.add_argument("--name", default="benign", help="set name: writes sets/<name>.jsonl and its meta")
+    args = ap.parse_args()
+    utc = dt.timezone.utc
+    WINDOW_START = dt.datetime.fromisoformat(args.start).replace(tzinfo=utc)
+    WINDOW_END = dt.datetime.fromisoformat(args.end).replace(tzinfo=utc)
+    if dt.datetime.now(utc) - WINDOW_END < dt.timedelta(days=60):
+        print("The window must have closed more than 60 days ago, so the relabel check means something.")
         return 2
     rng = random.Random(SEED)
     cands = pypi_candidates(rng) + npm_candidates(rng)
     with ThreadPoolExecutor(8) as ex:
         present = list(ex.map(lambda c: npm_present(c) if c["ecosystem"] == "npm" else pypi_present(c), cands))
     mal = malicious_records(cands)
-    dd = datadog_names(sys.argv[1])
+    dd = datadog_names(args.repo)
     outcome = {}
     kept = {"npm": [], "pypi": []}
     relabelled = []
@@ -242,18 +254,20 @@ def main() -> int:
             relabelled.append({**c, "still_listed": here})
         elif status == "benign" and len(kept[c["ecosystem"]]) < TARGET:
             kept[c["ecosystem"]].append({**c, "subset": "new"})
-    hard = [{"ecosystem": e, "name": n, "version": None, "created": None, "subset": "hard"} for e, ns in HARD.items() for n in ns]
+    # The 40 popular hard cases belong to the first set only; later windows are new packages alone.
+    hard = [{"ecosystem": e, "name": n, "version": None, "created": None, "subset": "hard"}
+            for e, ns in HARD.items() for n in ns] if args.name == "benign" else []
     rows = sorted(kept["npm"] + kept["pypi"], key=lambda r: (r["ecosystem"], r["name"])) + hard
-    with open(OUT / "benign.jsonl", "w", encoding="utf-8", newline="\n") as f:
+    with open(OUT / f"{args.name}.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for r in rows:
             f.write(json.dumps(r, sort_keys=True) + "\n")
-    with open(OUT / "benign-relabelled.jsonl", "w", encoding="utf-8", newline="\n") as f:
+    with open(OUT / f"{args.name}-relabelled.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for r in relabelled:
             f.write(json.dumps(r, sort_keys=True) + "\n")
     meta = {"seed": SEED, "window": [WINDOW_START.isoformat(), WINDOW_END.isoformat()],
             "checked": dt.datetime.now(dt.timezone.utc).date().isoformat(), "target": TARGET,
             "outcomes": outcome, "kept": {e: len(v) for e, v in kept.items()}, "hard_cases": len(hard)}
-    (OUT / "benign-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    (OUT / f"{args.name}-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(meta, indent=2))
     return 0
 

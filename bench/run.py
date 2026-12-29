@@ -2,6 +2,7 @@
 
     python bench/run.py dev <path-to-dataset-clone> [--workers 8] [--limit N]
     python bench/run.py benign                       # live releases, fetched as in production
+    python bench/run.py benign-oct                   # any set named benign*, the same way
 
 Samples are read from the dataset's git objects straight into memory (`git cat-file`): they stay
 encrypted zips on disk, are decrypted only in memory by the analyzer, and are never extracted,
@@ -147,7 +148,7 @@ def fetch_and_analyse(job: tuple[str, dict]) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("set", choices=["dev", "test", "benign"])
+    ap.add_argument("set", help="dev, test, or a benign set (benign, benign-oct, ...)")
     ap.add_argument("repo", nargs="?", help="dataset clone (not needed for the benign set)")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int)
@@ -157,7 +158,7 @@ def main() -> int:
     out_path = HERE / "results" / f"{args.set}.jsonl"
     done = 0
     with ProcessPoolExecutor(args.workers) as pool, open(out_path, "w", encoding="utf-8", newline="\n") as out:
-        jobs = pool.map(analyse_live, rows) if args.set == "benign" else \
+        jobs = pool.map(analyse_live, rows) if args.set.startswith("benign") else \
             pool.map(fetch_and_analyse, [(args.repo, r) for r in rows])
         for result in jobs:
             out.write(json.dumps(result, sort_keys=True) + "\n")
