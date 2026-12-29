@@ -120,6 +120,7 @@ Each folder has its own README with setup, tests and known limits.
 (cd cli && go test ./...)
 (cd web && npm ci && npm test && npm run typecheck)
 (cd analyzer && PYTHONPATH=src python -m unittest discover -s tests)   # same for harvester/, watcher/
+(cd bench && python -m unittest discover -s tests)
 ```
 
 CI runs these on every push; the CLI is tested on Linux, Windows and macOS.
