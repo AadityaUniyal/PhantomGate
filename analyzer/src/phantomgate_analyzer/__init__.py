@@ -4,5 +4,5 @@ It never installs, imports or executes package code, and never writes package fi
 """
 
 __version__ = "0.1.0"
-ENGINE_VERSION = "static-2026.12.27"  # the date the rules last changed
+ENGINE_VERSION = "static-2026.12.29"  # the date the rules last changed
 USER_AGENT = f"phantomgate-analyzer/{__version__}"

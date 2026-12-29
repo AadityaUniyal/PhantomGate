@@ -82,8 +82,9 @@ SHELL = re.compile(
     r"""(\bsubprocess\.(run|call|Popen|check_output|check_call)|\bos\.(system|popen|exec[lv]p?e?)\("""
     r"""|\bchild_process\b|\bexecSync\(|\bspawnSync?\(|\bexec\(\s*['"`]|\bpowershell\b)""")
 
+# `compile` only as the builtin: `re.compile("\x00...")` builds a regular expression, not code.
 OBFUSCATED_EXEC = re.compile(
-    r"""(\b(exec|eval|compile)\s*\(\s*(base64\.|codecs\.|zlib\.|marshal\.|bytes\.fromhex|__import__\(|b?['"]\\x)"""
+    r"""((\b(exec|eval)|(?<![.\w])compile)\s*\(\s*(base64\.|codecs\.|zlib\.|marshal\.|bytes\.fromhex|__import__\(|b?['"]\\x)"""
     r"""|\bmarshal\.loads\(|\beval\s*\(\s*(atob|Buffer\.from|unescape|String\.fromCharCode)"""
     r"""|new\s+Function\s*\(\s*(atob|Buffer\.from|unescape)|\bFunction\s*\(\s*atob)""")
 

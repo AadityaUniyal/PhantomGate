@@ -192,6 +192,14 @@ class Rules(unittest.TestCase):
         # Executing decoded data is decisive wherever it appears.
         self.assertEqual(score(with_wheel)[0], "block")
 
+    def test_regex_compile_is_not_decode_and_run(self):
+        regex = 'import re\n_TOKEN = re.compile("\\x00K(\\\\d+)\\x00")\n'
+        found = findings_for("pypi", tgz({"zz-1.0/zz/__init__.py": regex}), "zz-1.0.tar.gz", has_wheel=True)
+        self.assertNotIn("obfuscated_exec", {x.signal for x in found})
+        hidden = 'exec(compile("\\x70\\x72\\x69\\x6e\\x74", "f", "exec"))\n'
+        found = findings_for("pypi", tgz({"zz-1.0/zz/__init__.py": hidden}), "zz-1.0.tar.gz", has_wheel=True)
+        self.assertIn("obfuscated_exec", {x.signal for x in found})
+
     def test_pth_import_is_install_time(self):
         f = findings_for("pypi", wheel({"zz_hook.pth": "import os; os.system('true')\n", "zz/__init__.py": ""}), "x.whl")
         self.assertIn(("pth_exec", True), {(x.signal, x.install_time) for x in f})
