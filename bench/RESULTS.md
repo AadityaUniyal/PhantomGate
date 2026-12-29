@@ -37,8 +37,28 @@ Changed after the held-out run, using the development and benign sets only.
   decode-and-run count wherever they appear. Install-time code that uses the network or a shell
   *and* reads the machine's identity is decisive. Packages whose own code runs `npm publish` are
   flagged as registry spam.
-- **Development and benign figures are optimistic.** The rules were tuned on them, so they need a
-  new held-out set (malware discovered after 27 Dec 2026) before they can be quoted as results.
+- **Development and September figures are optimistic.** The rules were tuned on them. The
+  October window below gives the unbiased false-positive rate; catch rates still need a new
+  held-out set (malware discovered after 27 Dec 2026).
+
+## Unseen benign window (October 2026)
+
+1,000 packages first published 1–28 October 2026 (500 per registry), drawn after the rules were
+frozen and never used to tune them, so this is the false-positive rate to quote
+([summary](results/benign-oct-summary.md)). 14 could not be fetched.
+
+| | Blocked | Flagged (`caution` or `block`) |
+|---|---|---|
+| All (986) | **0.2%** (0.1–0.7) | **0.4%** (0.2–1.0) |
+| npm (498) | 0 (upper bound 0.8%) | 0 (upper bound 0.8%) |
+| PyPI (488) | 0.4% (0.1–1.5) | 0.8% (0.3–2.1) |
+
+- **The two blocked releases are both false positives.** One builds a regular expression with an
+  escaped NUL byte, which the decode-and-run pattern mistook for hidden code. The other is a
+  security tool for AI agents whose deny-lists and prompt-injection demo name SSH keys and ngrok.
+- The relabel check found 1.2% of the drawn new npm packages and 1.0% of the PyPI ones to be
+  known malware, kept out of the set.
+- The flagged rate is lower than September's 1.5%; the two windows' intervals just overlap.
 
 ## What the misses are
 
@@ -59,5 +79,4 @@ Changed after the held-out run, using the development and benign sets only.
 ## Next
 
 1. A new held-out set from malware discovered after 27 Dec 2026, run once with the current rules.
-2. A fresh benign window for an unbiased false-positive rate.
-3. Comparison with GuardDog.
+2. Comparison with GuardDog.
