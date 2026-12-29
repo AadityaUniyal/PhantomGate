@@ -89,7 +89,7 @@ Inputs such as `paths`, `fail-on` and `new-only` are listed in [`action.yml`](ac
 ## Results so far
 
 - **75** package names invented by 3 local models; **60** of them could be registered by anyone. Only totals are published ([harvester results](harvester/RESULTS.md)).
-- **Few false alarms:** of 988 random packages first published in September 2026, the analyzer blocks 1 (an offensive-security toolkit) and flags 1.5%. None of 40 popular packages is blocked. In that same window, 2.8% of new npm packages turned out to be known malware.
+- **Few false alarms:** of 986 random packages first published in October 2026, a month the rules never saw, the analyzer blocks 2 (0.2%) and flags 4 (0.4%), all on PyPI. None of 40 popular packages is blocked.
 - **Detection is the weak point:** on 891 held-out malicious packages, run once, it blocked 25% and flagged 67%, short of the 50% and 80% set as targets in advance. Most misses run their code on import or when a function is called, not at install.
 - **Since then** the rules also catch install-time reconnaissance (a beacon that sends the host or user name) and self-publishing registry spam. On the development set they block 37% and flag 88%. That figure needs a new held-out set before it counts.
 
