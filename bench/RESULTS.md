@@ -64,6 +64,30 @@ frozen and never used to tune them, so this is the false-positive rate to quote
   development samples blocked by these signals stay blocked. The figures above stay as measured:
   October is no longer unseen for these fixes, so the next benign window is the check.
 
+## Compared with GuardDog
+
+Datadog's open-source scanner GuardDog 3.2.0 on the same releases, offline, source-code rules only
+([summary](results/guarddog-summary.md)). Its `high_risk` label is compared with our `block`, and
+`suspicious` or worse with our `caution or block`, a mapping fixed before the run.
+
+| | PhantomGate | GuardDog |
+|---|---|---|
+| Held-out malware blocked (887) | 25.4% (22.6–28.3) | **61.0%** (57.7–64.1) |
+| Held-out malware flagged | 67.1% (63.9–70.1) | 71.6% (68.5–74.5) |
+| Legitimate October releases blocked (985) | **0.2%** (0.1–0.7) | 3.1% (2.2–4.4) |
+| Legitimate October releases flagged | **0.4%** (0.2–1.0) | 5.4% (4.1–7.0) |
+
+- **GuardDog blocks far more malware, but this data favours it.** Datadog found most samples in
+  its dataset with GuardDog's own rules, so its catch rate here is an upper bound.
+- **GuardDog raises 13 to 15 times as many false alarms**, almost all on PyPI (6.2% of legitimate
+  PyPI releases labelled `high_risk`). At point estimates, if 1% of new releases are malware, about 56%
+  of PhantomGate's blocks would be malware and about 16% of GuardDog's.
+- **They miss different things.** Of the held-out malware, 566 are flagged by both, 29 by
+  PhantomGate only, 69 by GuardDog only and 223 by neither.
+- Our malware figures are the frozen `8a15b04` rules from the single test run, and our October
+  figures were measured before that window's two fixes, so neither was tuned on these releases.
+  Four malware samples timed out in GuardDog and are left out.
+
 ## What the misses are
 
 - **Registry spam:** 193 of the npm samples the earlier rules missed republish themselves
@@ -83,4 +107,3 @@ frozen and never used to tune them, so this is the false-positive rate to quote
 ## Next
 
 1. A new held-out set from malware discovered after 27 Dec 2026, run once with the current rules.
-2. Comparison with GuardDog.
