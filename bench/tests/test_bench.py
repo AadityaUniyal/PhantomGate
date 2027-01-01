@@ -11,6 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import guarddog  # noqa: E402
 import make_benign  # noqa: E402
 import report  # noqa: E402
 import run  # noqa: E402
@@ -98,6 +99,17 @@ class Retries(unittest.TestCase):
 
         with mock.patch.object(make_benign.time, "sleep"), self.assertRaises(RuntimeError):
             make_benign.rpc_call(Down(), "changelog_last_serial", tries=2)
+
+
+class GuardDog(unittest.TestCase):
+    def test_worst_label_wins(self):
+        self.assertEqual(guarddog.worst(["low", "high_risk", "suspicious"]), "high_risk")
+        self.assertEqual(guarddog.worst([]), "no_risks_detected")
+
+    def test_capability_rules_are_not_threats(self):
+        results = {"capability-filesystem-read": [{"location": "a.py:1"}], "threat-process-hooks": [{}],
+                   "threat-network-exfiltration": {}, "typosquatting": "x"}
+        self.assertEqual(guarddog.threat_rules(results), ["threat-process-hooks", "typosquatting"])
 
 if __name__ == "__main__":
     unittest.main()
