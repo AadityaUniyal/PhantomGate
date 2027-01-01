@@ -68,7 +68,7 @@ window closes, re-check each release:
 |---|---|---|
 | **Static analyzer** | This analyzer, offline mode (below) | The system under test. The rules used for the test run are frozen at commit `8a15b04` (Deviation 6); later changes are in Deviation 7 |
 | **Hook-only** | Positive whenever an install hook or `.pth` exists | Shows what the rules add over "it runs code at install" |
-| **GuardDog** | Datadog's open-source scanner (Apache-2.0), pinned version, local-archive scan | **Biased in its favour:** Datadog says most dataset samples were found by GuardDog rules. Report its recall but don't claim a win over it on this data. Compare on the benign sets and on misses instead. |
+| **GuardDog** | Datadog's open-source scanner (Apache-2.0), 3.2.0 from its official image pinned by digest, local-archive scan with no network (source-code rules only) | **Biased in its favour:** Datadog says most dataset samples were found by GuardDog rules. Report its recall but don't claim a win over it on this data. Compare on the benign sets and on misses instead. |
 | Existence check | "Does the name exist on the registry?" | Not run. Its recall on registered malware is 0 by construction, which is the motivation for the project. |
 
 The CLI's metadata engine is left out because it needs live registry metadata,
@@ -154,6 +154,8 @@ bench/
   sets/            one sample per line (name, version, category, date, git blob id) + meta.json
   run.py           the analyzer and the hook-only baseline -> results/<set>.jsonl
   report.py        recall with intervals, signals, coverage -> results/<set>-summary.md
+  guarddog.py      GuardDog in Docker on the same set -> results/guarddog-<set>.jsonl
+  compare.py       both tools side by side -> results/guarddog-summary.md
   RESULTS.md       what the runs found
   results/         committed per-sample verdicts and summaries, no code
 ```
@@ -169,6 +171,9 @@ python bench/make_benign.py <dir> && python bench/run.py benign && python bench/
 # a later window, as a separate set (it must have closed more than 60 days before the draw)
 python bench/make_benign.py <dir> --start 2026-10-01 --end 2026-10-29 --name benign-oct
 python bench/run.py benign-oct && python bench/report.py benign-oct
+# GuardDog on the same releases (needs Docker), then the side-by-side summary
+python bench/guarddog.py test <dir> && python bench/guarddog.py benign-oct
+python bench/compare.py test benign-oct
 ```
 
 ## Deviations
@@ -204,4 +209,10 @@ All of these were made before any test-set run, because the data forced them.
    these changes were made on dev and benign only, and they have no unbiased recall yet. Quoting
    one needs a new held-out set (malware discovered after 27 Dec 2026), and an unbiased
    false-positive rate needs a benign window nobody has looked at.
-8. **Not built yet:** the GuardDog run (needs Docker).
+8. **GuardDog run** (built 1 Jan 2027). GuardDog 3.2.0 scans each archive offline in its
+   official Docker image; dataset samples go in still encrypted and GuardDog opens them itself.
+   Without the registry its metadata rules (typosquatting, maintainer e-mail domains) don't run.
+   Mapping, fixed before the run: `high_risk` against `block`, `suspicious` or `high_risk`
+   against `caution or block`; a release with several archives takes its worst label. It runs
+   on the held-out test set, which changes no rule of ours, and on the October benign window,
+   where our figures are the ones measured before that window's two fixes.
