@@ -11,6 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import compare  # noqa: E402
 import guarddog  # noqa: E402
 import make_benign  # noqa: E402
 import report  # noqa: E402
@@ -110,6 +111,20 @@ class GuardDog(unittest.TestCase):
         results = {"capability-filesystem-read": [{"location": "a.py:1"}], "threat-process-hooks": [{}],
                    "threat-network-exfiltration": {}, "typosquatting": "x"}
         self.assertEqual(guarddog.threat_rules(results), ["threat-process-hooks", "typosquatting"])
+
+
+class Comparison(unittest.TestCase):
+    def test_rates_and_overlap(self):
+        ps = [({"level": "block"}, {"gd_label": "low"}),
+              ({"level": "caution"}, {"gd_label": "high_risk"}),
+              ({"level": "safe"}, {"gd_label": "suspicious"}),
+              ({"level": "safe"}, {"gd_label": "no_risks_detected"})]
+        self.assertEqual(compare.rates(ps), {"n": 4, "ours_block": 1, "ours_flag": 2, "gd_block": 1, "gd_flag": 2})
+        self.assertEqual(compare.overlap(ps), (1, 1, 1, 1))
+
+    def test_key_prefers_blob(self):
+        self.assertEqual(compare.key({"blob": "ab", "ecosystem": "npm", "name": "x", "version": "1"}), ("ab",))
+        self.assertEqual(compare.key({"blob": None, "ecosystem": "npm", "name": "x", "version": "1"}), ("npm", "x", "1"))
 
 if __name__ == "__main__":
     unittest.main()
